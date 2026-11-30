@@ -1,0 +1,41 @@
+/* סדר לימוד 2 – the answer buttons. The big coloured buttons only with review_style
+   (html.slr-styled, set by bottom.js); the intervals and the ease hint work either way. */
+html.slr-styled #middle button[data-ease], html.slr-styled #ansbut { font-family: "Assistant", "Segoe UI", Arial, sans-serif; font-size: 16px; font-weight: 700;
+  min-width: 112px; min-height: 46px; margin: 0 5px; padding: 6px 16px; border-radius: 12px; border: 0; color: #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,.15); cursor: pointer; position: relative; }
+html.slr-styled #ansbut { background: #1f3a5f; min-width: 220px; }
+html.slr-styled #middle button[data-ease="1"] { background: #b0413e; }
+html.slr-styled #middle button[data-ease="2"] { background: #c07a2c; }
+html.slr-styled #middle button[data-ease="3"] { background: #2e7d4f; }
+html.slr-styled #middle button[data-ease="4"] { background: #2a64a8; }
+html.slr-styled #middle button[data-ease] .nobold { position: static !important; transform: none !important; display: block;
+  font-weight: 400; font-size: 12.5px; color: #fff; opacity: .9; margin-top: 1px; }
+html.slr-styled #middle .slr-key, html.slr-styled #ansbut .slr-key { position: absolute; top: 3px; inset-inline-end: 7px; font-size: 10.5px; font-weight: 600;
+  opacity: .75; }
+html.slr-styled #middle button[data-ease]:hover, html.slr-styled #ansbut:hover { filter: brightness(1.08); }
+html:not(.slr-styled) .slr-key { display: none; }
+
+/* the answer that fits what was chosen in a multiple-choice question */
+#middle button.slr-suggest { box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 0 0 5px rgba(46,125,79,.65), 0 2px 8px rgba(0,0,0,.25); transform: translateY(-2px); }
+
+/* clean mode: quiet outlined buttons, in the page's own colours */
+html.slr-clean #middle button[data-ease], html.slr-clean #ansbut { background: transparent !important; color: inherit !important;
+  border: 1px solid currentColor; box-shadow: none; opacity: .75; }
+html.slr-clean #middle button[data-ease]:hover, html.slr-clean #ansbut:hover { opacity: 1; filter: none; }
+html.slr-clean #middle button[data-ease] .nobold { color: inherit; }
+html.slr-clean #middle button.slr-suggest { opacity: 1; border-width: 2px; transform: none; box-shadow: none; }
+
+/* ---- 2.0.10: the size of the buttons, keys, intervals, the hint, "מגילה" ---- */
+html.slr-styled.slr-size-normal #middle button[data-ease], html.slr-styled.slr-size-normal #ansbut { font-size: 14px; min-width: 92px; min-height: 38px; padding: 4px 12px; }
+html.slr-styled.slr-size-normal #ansbut { min-width: 180px; }
+html.slr-styled.slr-size-xlarge #middle button[data-ease], html.slr-styled.slr-size-xlarge #ansbut { font-size: 19px; min-width: 136px; min-height: 58px; padding: 8px 20px; }
+html.slr-styled.slr-size-xlarge #ansbut { min-width: 270px; }
+html.slr-styled.slr-size-xlarge #middle button[data-ease] .nobold { font-size: 14px; }
+html.slr-nokeys .slr-key { display: none; }
+html.slr-noint #middle .nobold, html.slr-noint #middle .stattxt { visibility: hidden; }
+html.slr-styled.slr-noint #middle button[data-ease] .nobold { height: 0; }
+#slr-ease-hint { text-align: center; direction: rtl; font: 12px "Assistant", "Segoe UI", Arial, sans-serif; color: #8a8170; padding: 3px 0 2px; }
+html.slr-scroll body { background: #123a54 !important; }
+html.slr-scroll #outer { border-top: 1px solid #c9a227 !important; }
+html.slr-scroll #slr-ease-hint { color: #e8d9b0; }
+html.slr-clean.slr-scroll body { background: inherit !important; }

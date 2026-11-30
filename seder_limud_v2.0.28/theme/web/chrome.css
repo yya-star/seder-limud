@@ -1,0 +1,49 @@
+/* סדר לימוד 2 – Anki's own bars (the top toolbar, the bottom bars) in the chosen look.
+   The look comes as <html data-sl-look="…">. Only colours change – nothing is hidden or moved. */
+html[data-sl-look="quiet"] body { background: #f5f2ec !important; }
+html[data-sl-look="quiet"] .hitem { color: #1f3a5f !important; }
+
+html[data-sl-look="parchment"] body { background: #efe6d2 !important; }
+html[data-sl-look="parchment"] body.fancy:not(.flat) .toolbar { background: #fbf6ea !important; }
+html[data-sl-look="parchment"] .hitem { color: #6e3b1f !important; }
+
+html[data-sl-look="borsod"] body { background: #163f5c !important; }
+html[data-sl-look="borsod"] body.fancy:not(.flat) .toolbar { background: linear-gradient(to bottom, #1d5a80, #123a54) !important;
+  box-shadow: 0 0 0 1px #d4af37 !important; }
+html[data-sl-look="borsod"] .hitem { color: #ffe9a8 !important; }
+html[data-sl-look="borsod"] #outer, html[data-sl-look="borsod"] #header { border-color: #d4af37 !important; }
+html[data-sl-look="borsod"] .stattxt, html[data-sl-look="borsod"] .stat { color: #f3e6c4 !important; }
+
+html[data-sl-look="dark"] body { background: #15181e !important; color: #e6e3dc; }
+html[data-sl-look="dark"] body.fancy:not(.flat) .toolbar { background: #1f232b !important; }
+html[data-sl-look="dark"] .hitem { color: #8db4e6 !important; }
+html[data-sl-look="dark"] .stattxt, html[data-sl-look="dark"] .stat { color: #c8c3b8 !important; }
+
+/* the side buttons of the study screen's bottom bar (עריכה / עוד) */
+html[data-sl-look="borsod"] #outer button:not([data-ease]):not(#ansbut) { background: rgba(255,248,228,.12) !important;
+  color: #ffe9a8 !important; border: 1px solid #d4af37 !important; box-shadow: none !important; }
+html[data-sl-look="dark"] #outer button:not([data-ease]):not(#ansbut) { background: #232832 !important; color: #e6e3dc !important;
+  border: 1px solid #2f3440 !important; box-shadow: none !important; }
+html[data-sl-look="parchment"] #outer button:not([data-ease]):not(#ansbut) { background: #fffaf0 !important; color: #6e3b1f !important;
+  border: 1px solid #dccaa3 !important; box-shadow: none !important; }
+/* "הצג תשובה" in gold – only with the add-on's answer buttons (answer_buttons_style; bottom.js sets slr-styled) */
+html.slr-styled[data-sl-look="borsod"] #ansbut { background: linear-gradient(to bottom, #fff8e4, #f3dc9e) !important; color: #4a2a10 !important;
+  border: 1px solid #d4af37 !important; }
+
+/* the toolbar's buttons: no grey pills on the dark looks */
+html[data-sl-look="borsod"] body.fancy:not(.flat) .hitem, html[data-sl-look="dark"] body.fancy:not(.flat) .hitem,
+html[data-sl-look="parchment"] body.fancy:not(.flat) .hitem { background: transparent !important; }
+
+/* more looks */
+html[data-sl-look="olive"] body { background: #eef0e6 !important; }
+html[data-sl-look="olive"] .hitem { color: #3d5a3a !important; }
+html[data-sl-look="olive"] body.fancy:not(.flat) .hitem { background: transparent !important; }
+html[data-sl-look="bordeaux"] body { background: #f4eeec !important; }
+html[data-sl-look="bordeaux"] .hitem { color: #6d1f2f !important; }
+html[data-sl-look="bordeaux"] body.fancy:not(.flat) .hitem { background: transparent !important; }
+html[data-sl-look="slate"] body { background: #f1f3f6 !important; }
+html[data-sl-look="slate"] .hitem { color: #334155 !important; }
+html[data-sl-look="slate"] body.fancy:not(.flat) .hitem { background: transparent !important; }
+html[data-sl-look="sky"] body { background: #ecf3f8 !important; }
+html[data-sl-look="sky"] .hitem { color: #1d6fa5 !important; }
+html[data-sl-look="sky"] body.fancy:not(.flat) .hitem { background: transparent !important; }
