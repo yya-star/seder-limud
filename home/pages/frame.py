@@ -50,6 +50,14 @@ def _buttons(total: int) -> dict:
 DEFAULT_TOPBAR = ["study-all", "add", "add-mc", "new-deck", "exams", "study", "search", "anki", "look", "backup", "sync", "menu"]
 
 
+def side_toggle_style() -> str:
+    """corner (default) / bar / edge – the setting side_toggle."""
+    from ...core.config import cfg
+
+    v = cfg("side_toggle")
+    return v if v in ("corner", "bar", "edge") else "corner"
+
+
 def topbar_choices() -> list[tuple[str, str]]:
     return [(k, v[0]) for k, v in _buttons(0).items()]
 
@@ -61,6 +69,13 @@ def topbar_html(total: int) -> str:
 
     order = [k for k in (cfg("topbar_buttons") or DEFAULT_TOPBAR)]
     btns = _buttons(total)
+    if cfg("command_strip") == "compact":
+        from ..command_strip import compact_ready, selected, available
+        if compact_ready():
+            pinned = {k for k in selected() if available(k)}
+            equivalents = {"study-all": "study-all", "browse": "browse", "exams": "exams",
+                           "study": "study", "backup": "backup", "sync": "sync", "settings": "settings"}
+            order = [k for k in order if equivalents.get(k) not in pinned]
     parts, gap, wide = [], False, False
     for k in order:
         html = btns[k][1] if k in btns else ""
@@ -149,19 +164,38 @@ def frame(theme: str, places: bool, side_mode: str, main_html: str | None = None
     multibar = multibar_html(places) if _cfg("multi_select") else ""
     from ..state import get
     hidden = bool(get("sidebar_hidden", False))
-    toggle = '<button class="small" data-act="sidebar-switch" aria-controls="sl2-aside" aria-expanded="{}">{}</button>'.format(
-        str(not hidden).lower(), "הצג סרגל צד" if hidden else "הסתר סרגל צד")
-    header = toggle + topbar_html(total)
+    # (29-Astra) an arrow on the sidebar's edge closes / opens it – not a button in the top bar
+    label = "הצג סרגל צד" if hidden else "הסתר סרגל צד"
+    toggle = (f'<button class="side-toggle" data-act="sidebar-switch" aria-controls="sl2-aside" '
+              f'aria-expanded="{str(not hidden).lower()}" aria-label="{label}" title="{label}">'
+              '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></button>')
+    header = topbar_html(total)
+    # (2.0.39) how the sidebar is closed / opened (side_toggle): a quiet corner on its edge (default), a small button
+    # in the top row, or only a strip that shows on hover – the same command in all three
+    how = side_toggle_style()
+    bar_toggle = (f'<button class="side-toggle-bar icon" data-act="sidebar-switch" aria-controls="sl2-aside" '
+                  f'aria-expanded="{str(not hidden).lower()}" aria-label="{label}" title="{label}">{icon("panel")}</button>'
+                  if how == "bar" else "")
+    from ...theme.palette import attributes
     from ...core.config import DEFAULTS, cfg
 
     style = (cfg("home_style") or "default") if "home_style" in DEFAULTS else "default"
     style_cls = f" style-{E(style)}" if style != "default" else ""  # the regular style adds nothing
     layout = cfg("home_layout") if "home_layout" in DEFAULTS else "original"
+    if style in ("workspace", "dashboard", "library", "focus"):
+        header = f'<button class="design-home small" data-act="dash" title="דף הבית">{icon("home")} בית</button>' + topbar_html(total)
+    if style == "focus":  # (2.0.36) a quiet top row: every button is still there, one click away
+        header = (f'<button class="design-home small" data-act="dash" title="דף הבית">{icon("home")} בית</button>'
+                  f'<button class="small focus-more" data-act="focus-more" aria-expanded="false" aria-controls="sl2-focus-tools">'
+                  f'{icon("more")} כל הפעולות</button><div id="sl2-focus-tools" class="focus-tools" hidden>{topbar_html(total)}</div>')
     if layout in ("rail", "dock"):
         style_cls += f" layout-{layout}"
     if _cfg("command_strip") == "icons":
         style_cls += " command-icons"
     qfrom = ' data-qfrom="1"' if cfg("question_from_selection") else ""
+    # (2.0.46, from 40) narrow windows and compact menus – data attributes, not classes on #sl2
+    qfrom += ' data-fit-width="1"' if cfg("fit_narrow_ui") else ""
+    qfrom += ' data-compact-menus="1"' if cfg("compact_menus") else ""
     side_cls = ""  # sidebar-only options sit on the sidebar itself
     if cfg("side_search_compact"):
         side_cls += " compact-search"
@@ -170,9 +204,9 @@ def frame(theme: str, places: bool, side_mode: str, main_html: str | None = None
     if cfg("deck_color_mode") == "row":
         side_cls += " color-rows"
     return f"""
-<div id="sl2" class="{E(theme)}{style_cls}{" side-hidden" if hidden else ""}" dir="rtl"{qfrom}>
+<div id="sl2" class="{E(theme)}{style_cls}{" side-hidden" if hidden else ""}" dir="rtl"{qfrom}{attributes(theme)} data-sidetoggle="{how}">
  <header class="top">
-  {header}
+  {bar_toggle}{header}
  </header>
  <div class="body">
   <aside id="sl2-aside" class="side{side_cls}"{side_style}>
@@ -192,7 +226,7 @@ def frame(theme: str, places: bool, side_mode: str, main_html: str | None = None
    {multibar}
    <p class="legend">ירוק = לחזרה היום · כחול = חדשות{' · Ctrl/Shift+לחיצה – כמה שאלות' if multibar else ''} · אפשר לגרור לחפיסה</p>
   </aside>
-  <div class="side-resize" title="גרירה – רוחב הסרגל (לחיצה כפולה מחזירה)"></div>
+  <div class="side-resize" title="גרירה – רוחב הסרגל (לחיצה כפולה מחזירה)">{toggle}</div>
   <main id="sl2-main">{main_html if main_html is not None else dashboard()}</main>
  </div>
 </div>"""

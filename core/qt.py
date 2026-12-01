@@ -22,6 +22,27 @@ def lazy(module: str, func: str) -> Callable[..., Any]:
     return call
 
 
+def later(ms: int, fn: Callable[[], Any], where: str = "") -> None:
+    """fn() in ms – only if the same profile is still open (Synapse's "profile generation"): a timer of a profile
+    that was closed, or switched to another, does nothing instead of acting on the wrong collection."""
+    from aqt.qt import QTimer
+
+    from . import features
+    from .errors import log_error
+
+    gen = features.generation()
+
+    def run() -> None:
+        if features.generation() != gen or mw().col is None:
+            return
+        try:
+            fn()
+        except Exception:
+            log_error(where or "later")
+
+    QTimer.singleShot(int(ms), run)
+
+
 def mw() -> Any:
     """Anki's main window (imported when called: at the add-on's import it doesn't exist yet). The parts use it as
     `from ..core.qt import mw as _mw`."""

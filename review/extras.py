@@ -53,7 +53,9 @@ def reset_ease_hint() -> None:
 
 def bar_js(answer: bool) -> str:
     size = cfg("answer_button_size") if cfg("answer_button_size") in ("normal", "large", "xlarge") else "large"
-    opts = {"styled": bool(cfg("review_style")) and bool(cfg("answer_buttons_style")), "size": size, "keys": bool(cfg("show_key_hints")), "noint": bool(cfg("hide_answer_intervals")),
+    from .appearance import active_layout
+
+    opts = {"layout": active_layout(), "styled": bool(cfg("review_style")) and bool(cfg("answer_buttons_style")), "size": size, "keys": bool(cfg("show_key_hints")), "noint": bool(cfg("hide_answer_intervals")),
             "scroll": cfg("card_style") == "scroll" and bool(cfg("review_style")),
             "hint": EASE_HINT if answer and ease_hint_left() else ""}
     return f"window.SLRB && SLRB.setup({json.dumps(opts, ensure_ascii=False)});"

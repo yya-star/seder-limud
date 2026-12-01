@@ -17,9 +17,9 @@ import os
 import sys
 from typing import Any
 
-from aqt.qt import (QBrush, QButtonGroup, QCheckBox, QColor, QComboBox, QDialog, QFrame, QHBoxLayout, QKeySequence,
-                    QLabel, QLineEdit, QPlainTextEdit, QPushButton, QScrollArea, QShortcut, QStackedWidget,
-                    QTextCharFormat, QTextEdit, QTextOption, QTimer, QVBoxLayout, QWidget, Qt, qconnect)
+from aqt.qt import (QBrush, QButtonGroup, QCheckBox, QColor, QComboBox, QDialog, QHBoxLayout, QKeySequence, QLabel,
+                    QLineEdit, QPlainTextEdit, QPushButton, QShortcut, QSizePolicy, QStackedWidget, QTextCharFormat,
+                    QTextEdit, QTextOption, QTimer, QVBoxLayout, QWidget, Qt, qconnect)
 
 from ..core import events, features
 from ..core.config import cfg, set_cfg
@@ -28,6 +28,7 @@ from ..core.qt import mw as _mw
 from ..core.ui import button, style_dialog
 
 EXT = ".slqadd"  # the file the desktop shortcut passes to Anki
+GEOM_KEY = "sl2_quick_add_v2"  # (2.0.36: a new key – the first opening places it on the left third)
 HILITE = "#fff59d"
 RTL = Qt.LayoutDirection.RightToLeft
 MANY_HELP = ("שאלה בכל שורה:\n"
@@ -155,33 +156,28 @@ class QuickAddWindow(QDialog):
         from aqt.utils import restoreGeom, saveGeom
 
         super().__init__(None)
-        style_dialog(self, "הוספה מהירה", min_width=320)
+        style_dialog(self, "הוספה מהירה", min_width=200)
         self.setLayoutDirection(RTL)
+        self._fit_width = bool(cfg("fit_narrow_ui"))
         if cfg("quick_add_on_top"):
             self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
-        self.resize(480, 460)
-        restoreGeom(self, "sl2_quick_add")
-        qconnect(self.finished, lambda _r: saveGeom(self, "sl2_quick_add"))
+        self._place_window(restoreGeom)
+        qconnect(self.finished, lambda _r: saveGeom(self, GEOM_KEY))
         self._existing: set[str] | None = None  # the questions already in the collection (for "כמה שאלות")
-        outer = QVBoxLayout(self)
-        # everything but the bottom row scrolls: a small window still shows all of it (the buttons stay in sight)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        inner = QWidget()
-        lay = QVBoxLayout(inner)
-        lay.setContentsMargins(0, 0, 0, 0)
+        # (2.0.36) no scroll bar: everything shrinks with the window – the text boxes first, labels as placeholders
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(8, 8, 8, 8)
+        lay.setSpacing(6)
         lay.addLayout(self._mode_row())
         self._deck_rows(lay)
         self.stack = QStackedWidget()
         self.stack.addWidget(self._one_page())
         self.stack.addWidget(self._many_page())
         lay.addWidget(self.stack, 1)
-        scroll.setWidget(inner)
-        outer.addWidget(scroll, 1)
+        outer = lay
         self.msg = QLabel("Ctrl+Enter – הוספה · Esc – סגירה")
         self.msg.setObjectName("SLMuted")
-        self.msg.setWordWrap(True)
+        self.msg.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)  # (cut, never wider)
         row = QHBoxLayout()
         row.addWidget(self.msg, 1)
         row.addWidget(button("סגירה", self.close))
@@ -192,10 +188,47 @@ class QuickAddWindow(QDialog):
         for key, what in (("Ctrl+B", "b"), ("Ctrl+I", "i"), ("Ctrl+U", "u"), ("Ctrl+Shift+H", "h")):
             qconnect(QShortcut(QKeySequence(key), self).activated,
                      lambda w=what: None if self.is_many() else _format(self._last, w))
-        from ..home import state
+        from ..core import state
 
         self.set_mode(1 if state.get("quick_mode") == "many" else 0)
         self.show_place()
+
+    def _place_window(self, restore_geom: Any) -> None:
+        """The size and place it had last time; the first time – the left third of the screen, its whole height."""
+        from aqt.qt import QApplication, QCursor
+
+        # (2.0.39) the usual minimise / maximise buttons
+        self.setWindowFlag(Qt.WindowType.WindowMinMaxButtonsHint, True)
+        if _mw().pm.profile.get(GEOM_KEY + "Geom"):
+            restore_geom(self, GEOM_KEY)
+        else:
+            screen = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
+            area = screen.availableGeometry()
+            self.move(area.left(), area.top())
+            self.resize(max(260, area.width() // 3), max(300, area.height() - 40))  # (−40: the title bar)
+
+    def showEvent(self, evt: Any) -> None:  # noqa: N802
+        super().showEvent(evt)
+        if cfg("quick_add_full_height"):
+            QTimer.singleShot(0, self.full_height)
+
+    def full_height(self) -> None:
+        """(2.0.39, quick_add_full_height) The whole height of the screen, always – only the width changes (next to it, the
+        source from מקורות מאוצריא takes the rest of the width, at the same height)."""
+        from ..core.ui import available_screen
+
+        if self.isMaximized() or self.isMinimized():
+            return
+        try:
+            area = available_screen(self)
+            fg, g = self.frameGeometry(), self.geometry()
+            top, bottom = g.top() - fg.top(), fg.bottom() - g.bottom()  # (the title bar and the frame)
+            h = max(260, area.height() - top - bottom)
+            self.setMinimumHeight(h)
+            self.setMaximumHeight(h)
+            self.move(fg.left(), area.top())
+        except RuntimeError:
+            pass
 
     # ---- building
 
@@ -215,11 +248,15 @@ class QuickAddWindow(QDialog):
 
     def _deck_rows(self, lay: Any) -> None:
         """The deck (of the question being studied, or the last one chosen) – or the place's deck; the place."""
-        from ..home import state
+        from ..core import state
 
         mw = _mw()
         top = QHBoxLayout()
         self.deck = QComboBox()
+        # a long deck name doesn't hold the window wide (the full name is in the list)
+        self.deck.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.deck.setMinimumContentsLength(4)
+        self.deck.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         card = mw.reviewer.card if mw.state == "review" else None
         cur = (card.odid or card.did) if card else state.get("quick_deck") or mw.col.decks.get_current_id()
         for x in sorted(mw.col.decks.all_names_and_ids(include_filtered=False), key=lambda x: x.name):
@@ -231,7 +268,7 @@ class QuickAddWindow(QDialog):
         self.place_res = QLabel("")
         places = features.is_active("places")
         if places:
-            self.by_place = QCheckBox("בחפיסה לפי המקום")
+            self.by_place = QCheckBox("לפי המקום")
             self.by_place.setToolTip("שאלה עם מקום נשמרת בחפיסה של המקום (למשל שולחן ערוך › יורה דעה › סימן פ״ז), "
                                      "שנוצרת לבד. אותה הגדרה כמו בחלון ההוספה.")
             self.by_place.setChecked(bool(cfg("place_decks")))
@@ -245,7 +282,12 @@ class QuickAddWindow(QDialog):
             qconnect(self.place.textChanged, lambda _t: self.show_place())
             row.addWidget(self.place, 1)
             self.place_res.setObjectName("SLMuted")
-            row.addWidget(self.place_res)
+            self.place_res.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)  # (cut, never wider)
+            self.place.setMinimumWidth(60)
+            if self._fit_width:
+                self.place_res.setWordWrap(True)
+            else:
+                row.addWidget(self.place_res)
             from .. import api
 
             if api.source_opener():  # (another add-on: מקורות מאוצריא)
@@ -256,6 +298,8 @@ class QuickAddWindow(QDialog):
                 qconnect(src.clicked, self.open_source)
                 row.addWidget(src)
             lay.addLayout(row)
+            if self._fit_width:
+                lay.addWidget(self.place_res)
 
     def _one_page(self) -> Any:
         """One question: rich text, with B I U, highlight and clear above it."""
@@ -270,9 +314,9 @@ class QuickAddWindow(QDialog):
         tools.addStretch()
         lay.addLayout(tools)
         for name, w in (("שאלה", self.question), ("תשובה", self.answer)):
-            lay.addWidget(QLabel(name))
+            w.setPlaceholderText(name)  # (the label inside the box – room for the text in a small window)
             w.setAcceptRichText(True)
-            w.setMinimumHeight(52)  # (shrinks with the window; below that the window scrolls)
+            w.setMinimumHeight(30)  # (shrinks with the window, all the way down)
             _rtl_text(w)
             qconnect(w.cursorPositionChanged, lambda w=w: setattr(self, "_last", w))
             lay.addWidget(w, 1)
@@ -300,7 +344,7 @@ class QuickAddWindow(QDialog):
         self.many = QPlainTextEdit()
         _rtl_text(self.many)
         self.many.setPlaceholderText(MANY_HELP)
-        self.many.setMinimumHeight(90)
+        self.many.setMinimumHeight(40)
         lay.addWidget(self.many, 1)
         self.many_count = QLabel("")
         self.many_count.setObjectName("SLMuted")
@@ -318,7 +362,7 @@ class QuickAddWindow(QDialog):
         return self.stack.currentIndex() == 1
 
     def set_mode(self, n: int) -> None:
-        from ..home import state
+        from ..core import state
 
         self.stack.setCurrentIndex(n)
         self.group.button(n).setChecked(True)
@@ -346,7 +390,7 @@ class QuickAddWindow(QDialog):
 
     def deck_for(self, place: Any, chosen: int) -> int:
         if place and self._by_place_on():
-            from ..home import actions
+            from . import saving as actions
 
             return actions.deck_for_place(place[0], place[1])
         return chosen
@@ -359,6 +403,9 @@ class QuickAddWindow(QDialog):
             self.place_res.setText("✗ לא זוהה")
         else:
             self.place_res.setText("✓ " + ("→ חפיסת המקום" if self._by_place_on() else hit[2]))
+        if self._fit_width:
+            self.place_res.setVisible(bool(self.place_res.text()))
+            self.place_res.setToolTip(self.place_res.text())
         self.deck.setEnabled(not (hit and self._by_place_on()))
 
     def open_source(self) -> None:
@@ -415,7 +462,7 @@ class QuickAddWindow(QDialog):
         return self._add_many() if self.is_many() else self._add_one()
 
     def _done(self, text: str) -> None:
-        from ..home import state
+        from ..core import state
 
         state.put("quick_deck", self.deck.currentData())
         self.msg.setText(text)
@@ -430,7 +477,7 @@ class QuickAddWindow(QDialog):
         return place
 
     def _add_one(self) -> bool:
-        from ..home import actions
+        from . import saving as actions
         from .notetypes import ensure_qa_model
 
         if not self.question.toPlainText().strip():

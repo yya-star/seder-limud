@@ -45,6 +45,8 @@ config.register({
     "add_open_with": "page",
     "menu_layout": "split",
     "command_strip": "original",
+    "command_palette": True,  # (2.0.35) Ctrl+K on the home screen: jump to any deck or action
+    "command_strip_actions": ["home", "study-all", "add", "browse", "exams", "stats", "sync", "settings"],
     "topbar_buttons": ["study-all", "add", "add-mc", "new-deck", "exams", "study", "search", "look", "backup", "sync",
                        "menu"],
     "anki_tabs": ["anki-decks", "anki-add", "anki-browse", "anki-stats", "sync", "anki-shared", "anki-create",
@@ -77,6 +79,8 @@ config.register({
     "deck_page_buttons_top": True,
     "add_from_deck_no_place": True,
     "quick_add_on_top": True,
+    "quick_add_full_height": True,
+    "side_toggle": "corner",  # (2.0.39) closing / opening the sidebar: corner / bar / edge  # (2.0.39) the quick add window: the whole height of the screen, only the width changes
 })
 
 HOME_LINK = "sl2home"
@@ -115,7 +119,8 @@ def _on_content(web_content: Any, context: Any) -> None:
 
     if isinstance(context, DeckBrowser) and active():
         web_content.css.append(_addon_url("home/web/home.css"))
-        for name in ("home", "add", "exam", "guide"):  # the core first; the topics add to it
+        web_content.css.append(_addon_url("home/web/designs.css"))
+        for name in ("home", "add", "exam", "guide", "layouts"):  # the core first; the topics add to it
             web_content.js.append(_addon_url(f"home/web/{name}.js"))
 
 
@@ -231,6 +236,9 @@ def _on_profile() -> None:
     """Apply main-window preferences when the profile opens."""
     from . import command_strip
     command_strip.apply()
+    if cfg("command_strip") == "compact":
+        from . import toolbar
+        toolbar.apply()
     if cfg("home_opens_dash"):
         from . import state
 
@@ -253,7 +261,7 @@ def _on_state(new: str, _old: str) -> None:
 
 
 def _settings_saved(changed: dict) -> None:
-    if "command_strip" in changed:
+    if {"command_strip", "command_strip_actions", "replace_home"} & changed.keys():
         from . import command_strip, toolbar
         command_strip.apply()
         toolbar.apply()
@@ -272,12 +280,13 @@ def _settings_saved(changed: dict) -> None:
 
 
 def _setup() -> None:
-    from ..core.settings import add_fields
-    from ..core.settings_form import Action, Field, Heading
+    from ..core.settings import add_fields, add_tab
+    from ..core.settings_form import Action, Field
 
+    # (2.0.34) the interface in one place: a style, the layers under it, a real preview
+    add_tab("מראה › עיצוב", lazy("home.design_center", "build"), order=62)
     add_fields("דף הבית", [
         Field("replace_home", "דף הבית של התוסף במקום רשימת החפיסות של אנקי"),
-        Field("start_view", "מסך הפתיחה", "choice", choices=[("original","הסקירה הקודמת"),("daily","דף יומי"),("library","ספריית חפיסות")]),
         Field("daily_goal", "יעד יומי (שאלות)", "int", lo=1, hi=5000),
         Field("dash_activity_view", "בסקירה", "choice", choices=[("calendar", "לוח עברי"), ("heatmap", "מפת חום של השנה")]),
         Field("show_forecast", "להציג כמה חזרות מחכות מחר והשבוע (בסקירה ובדף החפיסה)"),
@@ -285,7 +294,6 @@ def _setup() -> None:
         Field("home_opens_dash", "\"⌂ דף הבית\" ופתיחת אנקי – מראים את הסקירה (יעד, רצף, לוח); כבוי – את הדף שהיית בו"),
     ], order=10, on_save=_settings_saved)
     add_fields("חפיסות וסרגל צד", [
-        Field("deck_view", "תצוגת חפיסה", "choice", choices=[("original","דף החפיסה הקודם"),("desk","שולחן עיון"),("notebook","מחברת")]),
         Field("deck_extras", "בדף החפיסה: שורת נתונים שקטה (זכירה, מתי יסתיימו החדשות), שאלות שנשכחות שוב ושוב, ויעד"),
         Field("leech_lapses", "שאלה \"נשכחת שוב ושוב\" אחרי (פעמים)", "int", lo=2, hi=50),
         Field("books_tree_seifim", "בעץ הספרים: השולחן ערוך עד הסעיפים (שאר הספרים – עד סימן / דף / פרק)"),
@@ -298,6 +306,10 @@ def _setup() -> None:
         Field("deck_colors", "צבע וסמל לחפיסות (נבחרים בתפריט ⋯ של חפיסה)"),
         Field("deck_color_mode", "הצבע של חפיסה צובע", "choice",
               choices=[("icon", "את הסמל ופס דק בצד"), ("row", "את כל השורה")]),
+        Field("side_toggle", "סגירת סרגל הצד ופתיחתו", "choice",
+              choices=[("corner", "חץ קטן ועדין בפינה העליונה של קצה הסרגל"),
+                       ("bar", "כפתור קטן בתחילת השורה העליונה"),
+                       ("edge", "רק פס דק בקצה, שמופיע כשמעבירים עליו את העכבר")]),
         Field("lazy_deck_tree", "טעינת ענפי חפיסות בפתיחה כשיש יותר מ־2,000 שאלות (כיבוי מחזיר להתנהגות הקודמת)"),
         Field("side_switch", "בראש הסרגל: הבחירה \"חפיסות / ספרים\" (כבוי – רק חפיסות, ונשאר רק ⊟ לסגירת הכול)"),
         Field("deck_levels", "בעץ החפיסות: כל רמה בעיצוב קצת שונה (ראשית גדולה ומודגשת, תת-חפיסה רגילה, עמוקה יותר – שקטה)"),
@@ -307,6 +319,7 @@ def _setup() -> None:
         Field("question_from_selection", "\"שאלה מזה\": סימון קטע בשאלה / בתשובה מציע לפתוח ממנו שאלה חדשה באותו מקום"),
         Field("add_from_deck_no_place", "שאלה חדשה מחפיסה – בלי המקום של הפעם הקודמת"),
         Field("quick_add_on_top", "חלון ההוספה המהירה תמיד מעל שאר החלונות"),
+        Field("quick_add_full_height", "חלון ההוספה המהירה בכל גובה המסך – משנים רק את הרוחב (והמקור מאוצריא לידו, באותו גובה)"),
         Action("קיצור דרך \"הוספה מהירה לאנקי\" בשולחן העבודה…", lazy("questions.quickwin", "make_shortcut"),
                tip="פתיחה שלו (או Ctrl+Alt+A מכל תוכנה) מציגה רק חלון קטן להוספת שאלה. בתוך אנקי – המקש בלשונית \"קיצורים\"."),
         Field("add_layout", "הדף של שאלה חדשה", "choice",
@@ -325,7 +338,10 @@ def _setup() -> None:
                tip="מעביר רק שאלות שנמצאות בחפיסה שנוצרה לפי מקום; חפיסות אחרות לא משתנות. אפשר לבטל."),
     ], order=12, on_save=_settings_saved)
     add_fields("כפתורים ותפריטים", [
-        Field("command_strip", "כפתורי פעולה בחלון הראשי", "choice", choices=[("original", "הממשק הקודם"), ("icons", "סמלים עם כיתוב — גם בסקירה ובלימוד")]),
+        Field("command_palette", "Ctrl+K בדף הבית: חלון חיפוש לקפיצה לכל חפיסה או פעולה"),
+        Field("command_strip_actions", "פעולות בתפריט הקבוע", "order",
+              choices=lazy("home.command_strip", "choices")(),
+              tip="מסמנים ומסדרים. כל הפעולות האחרות נמצאות בתפריט עוד."),
         Field("hide_anki_toolbar", "להוציא את הסרגל העליון של אנקי (חפיסות, הוסף, דפדוף…) ללשונית \"אנקי\" בדף הבית"),
         Field("anki_tabs", "התפריט \"אנקי\" בשורת התפריטים (ליד ⌂ דף הבית)", "order",
               choices=lazy("home.anki_tabs", "choices")(),
@@ -361,6 +377,7 @@ def _setup() -> None:
     for name in ("schedule_changed", "places_changed", "decks_changed"):
         events.listen(name, _refresh)
     events.listen("home_open", open_page)
+    events.listen("look_changed", lazy("home.command_strip", "apply"))  # (the strip's colours follow the look)
     events.listen("question_from", lazy("home.actions", "question_from"))
     events.listen("ensure_place_decks", lazy("home.actions", "ensure_place_decks"))
     events.listen("move_to_place_decks", lazy("home.actions", "move_to_place_decks"))

@@ -19,7 +19,9 @@ def wanted() -> bool:
 
     from . import active
 
-    return cfg("command_strip") == "icons" or (bool(cfg("hide_anki_toolbar")) and active())
+    from .command_strip import compact_ready
+
+    return cfg("command_strip") == "icons" or compact_ready() or (bool(cfg("hide_anki_toolbar")) and active())
 
 
 def on_content(web_content: Any, context: Any) -> None:

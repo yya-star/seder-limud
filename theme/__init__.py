@@ -33,6 +33,11 @@ config.register({
     "style_stats": True,
     "nice_tooltips": True,
     "browser_sidebar": True,
+    "palette_overrides": {},  # (29-Astra) מראה › צבעים: own colours per look
+    "fit_narrow_ui": True,  # (2.0.46, from 40) settings, design center, home page and quick add fit a narrow window
+    "compact_menus": True,  # (2.0.46, from 40) less room around menu lines
+    "menus_style": True,  # (2.0.37) the add-on's menus rounded and in the look's colours
+    "anki_windows_style": True,  # (2.0.38) Anki's browser, add and edit windows in the look (each window alone)
     "home_style": "default",
     "home_layout": "original",
     # 2.0.20 – windows without the Windows frame (from בור סוד; off by default)
@@ -40,13 +45,27 @@ config.register({
 })
 
 # the home screen's style (shape of the bars, buttons and rows) – on top of the colours of the look
+# (2.0.34) the look of the parts – buttons, frames, density; the screens and the navigation are chosen apart
 HOME_STYLES = [("default", "רגיל"), ("classic", "כמו בגרסה 1 – סרגל צד וכפתורים רכים"),
-               ("clean", "נקי – סרגל שטוח, כפתור ראשי אחד, הרבה אוויר")]
+               ("clean", "נקי – סרגל שטוח, כפתור ראשי אחד, הרבה אוויר"),
+               ("workspace", "צפוף – כפתורים קטנים ושטוחים, הרבה מידע (שולחן עבודה)"),
+               ("dashboard", "כרטיסים – מספרים גדולים, פינות מעוגלות (לוח בקרה)"),
+               ("library", "רך – כפתורים מעוגלים ואריחים מרווחים (ספרייה)"),
+               ("focus", "שקט – בלי מסגרות ומעט צבע (מיקוד)")]
 
 
 def _look_saved(changed: dict) -> None:
     from .looks import apply_look, redraw
 
+    if changed.keys() & {"anki_windows_style", "compact_menus", "theme_preset", "color_mode", "eye_comfort", "home_look",
+                         "palette_overrides"}:
+        from .ankiwindows import restyle
+
+        restyle()
+    if "compact_menus" in changed:  # the menus in Anki's menu bar are built once – build them again
+        from ..core import menu
+
+        menu.build()
     if "nice_tooltips" in changed:
         from .ankiwide import apply_tooltips
 
@@ -58,19 +77,18 @@ def _look_saved(changed: dict) -> None:
 
 
 def _setup() -> None:
-    from ..core.settings import add_fields
-    from .looks import NAMES
+    from ..core.settings import add_fields, add_tab
     from ..core.settings_form import Action, Field, Heading
+    from .palette import build as colors_page
 
+    # (29-Astra) the look is chosen on "מראה › צבעים" (with a preview and own colours) – not twice
+    add_tab("מראה › צבעים", colors_page, order=61)
     add_fields("מראה", [
-        Field("home_look", "המראה", "choice", choices=[(k, f"{n} – {d}") for k, n, d in NAMES],
-              tip="לכל התוסף: דף הבית, מסך הלימוד, הסרגלים של אנקי והחלונות."),
-        Field("home_layout", "פריסת דף הבית", "choice", choices=[
-            ("original", "הפריסה הקודמת (2.0.25)"), ("rail", "עמדת עבודה — פעולות בטור צדדי"),
-            ("dock", "סרגל תחתון — פעולות בתחתית החלון")],
-            tip="בחירה בפריסה הקודמת מחזירה את מבנה המסך עם הצבעים והסגנון שבחרת."),
-        Field("home_style", "סגנון דף הבית", "choice", choices=HOME_STYLES,
-              tip="הצורה של הסרגלים, הכפתורים והשורות בדף הבית – בצבעים של המראה שנבחר. אפשר להחליף גם בכפתור \"מראה\"."),
+        Heading("סגנון הממשק, הפריסה והניווט – בלשונית \"מראה › עיצוב\"; הערכה והצבעים – ב\"מראה › צבעים\""),
+        Field("fit_narrow_ui", "התאמה לחלון צר",
+              tip="חלון ההגדרות, מרכז העיצוב, דף הבית וההוספה המהירה מסתדרים גם ברוחב קטן: גלילה לגובה, "
+                  "תוויות נעטפות ורשימות קצרות. חלון ההגדרות משתנה בפתיחה הבאה שלו."),
+        Field("compact_menus", "תפריטים צפופים יותר", tip="פחות ריווח סביב כל שורה בתפריטי התוסף ובחיפוש Ctrl+K."),
         Field("color_mode", "החלונות: בהיר / כהה", "choice",
               choices=[("auto", "כמו אנקי"), ("light", "תמיד בהיר"), ("dark", "תמיד כהה"), ("time", "לפי השעה")]),
         Field("dark_from_hour", "כהה משעה", "int", lo=0, hi=23),
@@ -88,6 +106,9 @@ def _setup() -> None:
               tip="קורה פעם אחת בלבד, בפתיחת הפרופיל; לא משנה שאלות, רק את כיוון הכתיבה בעורך."),
         Action("הפיכת כל השדות של כל סוגי השאלות לימין לשמאל…", lazy("theme.rtl", "all_now")),
         Heading("החלונות של אנקי עצמו"),
+        Field("anki_windows_style", "הדפדפן וחלונות ההוספה והעריכה של אנקי בעיצוב התוסף: שדות וכפתורים מעוגלים, ריווח, "
+                                    "כותרות טבלה ובחירה בצבעי המראה (צבעי השורות של אנקי – דגלים, השהיה – נשארים)"),
+        Field("menus_style", "התפריטים של התוסף (⋯ של חפיסה, מיון, שורת התפריטים) – פינות מעוגלות וריווח, בצבעי המראה"),
         Field("style_stats", "חלון הסטטיסטיקה בעיצוב התוסף (גופנים, מסגרות מעוגלות, כותרות בזהב)"),
         Field("nice_tooltips", "בועות ההסבר (tooltip) בכל אנקי בצבעי קרם וזהב"),
         Field("frameless_windows", "חלונות בלי המסגרת של Windows: הדפדפן וחלונות ההוספה והעריכה – עם שורת כותרת בצבעי המראה",
@@ -98,9 +119,18 @@ def _setup() -> None:
                tip="יוצר קיצור דרך חדש שפותח את אנקי. קיצורי הדרך של אנקי עצמו לא משתנים."),
     ], order=60, on_save=_look_saved)
     set_style_provider(lazy("theme.theme", "dialog_qss"))
+    from ..core.ui import set_menu_style_provider
+
+    set_menu_style_provider(lazy("theme.theme", "menu_qss"))
     from .ankiwide import setup as ankiwide_setup
 
     ankiwide_setup()
+    from .ankiwindows import setup as anki_windows_setup
+
+    anki_windows_setup()
+    from ..core import events
+
+    events.listen("look_changed", lazy("theme.ankiwindows", "restyle"))  # (the look button, the colours page)
     from .frameless import setup as frameless_setup
 
     frameless_setup()

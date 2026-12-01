@@ -6,14 +6,34 @@ from .. import data
 from .common import E, _attrs, _stat, icon
 
 
-def dashboard() -> str:
+def dashboard(force_overview: bool = False) -> str:
     from ...core.config import cfg
     from .layouts import daily, library
 
-    if cfg("start_view") == "daily":
-        return daily()
-    if cfg("start_view") == "library":
-        return library()
+    style = cfg("home_style")
+    if not force_overview:
+        # the start screen: only start_view (2.0.34 – the look of the parts, home_style, no longer picks a screen)
+        start = cfg("start_view")
+        if start == "studio":  # (29-Astra) the study center
+            from .studio import dashboard as studio
+
+            return studio()
+        if start == "daily":
+            return daily()
+        if start == "library":
+            return library()
+        if start == "dashboard":  # (2.0.36) big numbers, charts, goals – "לוח בקרה"
+            from .designs import dashboard_home
+
+            return dashboard_home()
+        if start == "table":  # (2.0.35) the deck table – "שולחן עבודה"
+            from .layouts import deck_table
+
+            return deck_table()
+        if start == "focus":
+            from .designs import focus_home
+
+            return focus_home()
     d = data.dashboard()
     goal = d["goal"]
     pct = min(100, round(100 * d["done"] / goal)) if goal else 0
@@ -33,8 +53,11 @@ def dashboard() -> str:
                 if cfg("show_forecast") else "")
     activity = heatmap_html() if cfg("dash_activity_view") == "heatmap" else month_html(0)
     other = "לוח עברי" if cfg("dash_activity_view") == "heatmap" else "מפת חום"
+    from .designs import overview_heading
+    heading = overview_heading(style, d)
     return f"""
 <div class="page dash">
+ {heading}
  <div class="hello"><h1>{E(d["greeting"])}</h1><span>{E(d["date"])} · {E(d["date_general"])}</span></div>
  <div class="stats">{ring}{_stat(due["total"], "ממתינות להיום", "green")}{forecast}{_stat(d["streak"], "ימי לימוד ברצף", "gold")}{_stat(d["minutes"], "דקות לימוד היום")}</div>
  <div class="cols">

@@ -62,6 +62,9 @@ def deck_page(did: int) -> str:
     if mode in ("desk", "notebook"):
         return (f'<section class="page"><h1>{E(d["name"])}</h1>{main}{pin}'
                 f'<details><summary>פעולות ונתוני חפיסה</summary>{lines}{stats}{tiles_html}{small}</details>{kids}'
+                f'<div class="ws-tools"><label class="lib-search">{icon("search")}<input id="sl2-wsearch" data-deck="{did}" '
+                f'placeholder="חיפוש בשאלות של החפיסה…" aria-label="חיפוש בשאלות"></label>'
+                f'<button class="small" data-act="add" {_attrs(deck=did)}>{icon("plus")} שאלה חדשה</button></div>'
                 f'<div id="sl2-work">{deck_workspace(did, mode)}</div></section>')
     return f"""
 <div class="page deckpage">

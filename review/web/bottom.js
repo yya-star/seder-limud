@@ -29,6 +29,9 @@
   function apply() {
     var r = document.documentElement;
     r.classList.toggle("slr-styled", !!opts.styled);
+    ["workspace", "dashboard", "library", "focus"].forEach(function (s) {
+      r.classList.toggle("slr-layout-" + s, opts.layout === s);
+    });
     ["normal", "large", "xlarge"].forEach(function (s) { r.classList.toggle("slr-size-" + s, opts.size === s); });
     r.classList.toggle("slr-nokeys", !opts.keys);
     r.classList.toggle("slr-noint", !!opts.noint);

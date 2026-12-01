@@ -30,11 +30,15 @@ def deck_tree_html(branch: int | None = None) -> str:
 
     closed = set(get("closed_decks", []))
     opened = set(get("open_decks", []))
-    normal, filtered = data.deck_tree()
     from ...core.config import cfg
 
     lazy = cfg("lazy_deck_tree") and data._col().note_count() > LAZY_DECK_TREE_THRESHOLD
-    open_by_default = not lazy and _count(normal) <= MANY_DECKS
+    if branch is not None:  # (2.0.34) only this branch is computed – not the whole tree
+        normal, filtered = [], []
+        open_by_default = False
+    else:
+        normal, filtered = data.deck_tree()
+        open_by_default = not lazy and _count(normal) <= MANY_DECKS
 
     def contents(n: dict, depth: int, shown: bool) -> str:
         kids = "".join(node(c, depth + 1, shown) for c in n["children"])
@@ -75,13 +79,8 @@ def deck_tree_html(branch: int | None = None) -> str:
                 f'<div class="kids"{pending}>{LEVEL if has else ""}{kids}</div></div>')
 
     if branch is not None:
-        pending_nodes = [(n, 0) for n in normal]
-        while pending_nodes:
-            n, depth = pending_nodes.pop()
-            if n["id"] == branch:
-                return contents(n, depth, True)
-            pending_nodes.extend((child, depth + 1) for child in n["children"])
-        return ""
+        n = data.deck_branch(branch)
+        return contents(n, n["full"].count("::"), True) if n else ""
 
     if not normal and not filtered:
         return '<p class="empty">אין עדיין חפיסות. "＋ חפיסה" למטה יוצר אחת.</p>'
@@ -169,14 +168,11 @@ def favorites_html() -> str:
 def books_html() -> str:
     """The books: a place search (also ranges), the books that have questions, and every book
     by section (closed) – so a question can be added in any book."""
-    from ...places import store, tags
+    from ...places import store
 
     lib = store.library()
     favs = favorites()
-    count: dict[str, int] = {}
-    for t, in data._col().db.all("select tags from notes where tags like ?", f"%{tags.PREFIX}%"):
-        for b in {b for b, _k in tags.places_of(t.split())}:
-            count[b] = count.get(b, 0) + 1
+    count = data.book_counts()
 
     def book_row(b: dict, n: int, where: str) -> str:
         add = (f'<button class="mini" data-act="add" {_attrs(book=b["id"], key="")} title="שאלה חדשה בספר הזה">＋</button>')
@@ -272,20 +268,13 @@ def book_children_html(book: str, full: bool = False) -> str:
     from ...places import store, tags
 
     lib = store.library()
-    col = data._col()
     sets: dict[str, set[int]] = {}
-    for nid, t in col.db.all("select id, tags from notes where tags like ?", f"%{tags.PREFIX}{book}::%"):
+    for nid, t in data.notes_tagged_in_book(book):
         for b, k in tags.places_of(t.split()):
             if b == book:
                 for kk in lib.expand(book, k):
                     sets.setdefault(kk, set()).add(nid)
-    questions: dict[int, tuple[int, str]] = {}
-    if sets:
-        all_nids = set().union(*sets.values())
-        for cid, nid, flds in col.db.all(
-                f"select c.id, n.id, n.flds from cards c join notes n on n.id = c.nid where c.ord = 0 and n.id in "
-                f"({','.join(map(str, all_nids))})"):
-            questions[nid] = (cid, data.plain((flds or "").split("\x1f")[0], 80) or "(ללא שאלה)")
+    questions = data.first_card_and_question(set().union(*sets.values()) if sets else set())
 
     def under(n: dict) -> set[int]:
         s = set(sets.get(n["k"], ()))

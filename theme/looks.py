@@ -50,6 +50,10 @@ def redraw() -> None:
     except Exception:
         log_error("look: chrome")
     try:
+        # (2.0.33) the look part doesn't import the home part: whoever cares (the command strip) listens
+        from ..core import events
+
+        events.emit("look_changed")
         mw.toolbar.draw()
         if mw.state == "review" and mw.reviewer.card is not None:
             mw.reviewer.bottom.web.eval(f"document.documentElement.dataset.slLook={look_class()!r};")

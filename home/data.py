@@ -103,6 +103,43 @@ def dashboard() -> dict:
     }
 
 
+def forecast_days(days: int = 14) -> list[int]:
+    """(2.0.36, the dashboard) Reviews due on each of the next `days` days, today first (overdue counts today) –
+    study decks only, a filtered card in its own deck, by its own due date."""
+    col = _col()
+    today_n = col.sched.today
+    skip = _exam_deck_ids()
+    where = f"{HOME_DID} not in ({','.join(map(str, skip))})" if skip else "1"
+    rows = col.db.all(f"select {REAL_DUE} - ?, count() from cards c where c.queue in (2, 3) and {where} "
+                      f"and {REAL_DUE} <= ? group by {REAL_DUE}", today_n, today_n + days - 1)
+    out = [0] * days
+    for off, n in rows:
+        out[max(0, int(off))] += int(n)
+    return out
+
+
+def answers_by_day(days: int = 30) -> list[int]:
+    """Answers on each of the last `days` days, the oldest first (today last)."""
+    t = today()
+    by_day = reviews_by_day(t - dt.timedelta(days=days - 1), t)
+    return [int(by_day.get(t - dt.timedelta(days=days - 1 - i), 0)) for i in range(days)]
+
+
+def retention(days: int = 30) -> int | None:
+    """Of the review answers in the last `days` days, the % remembered (not "שוב") – None with too few answers."""
+    cut = (cutoff() - days * 86400) * 1000
+    n, ok = _col().db.first("select count(), sum(case when ease > 1 then 1 else 0 end) from revlog "
+                            "where id >= ? and type = 1 and ease > 0", cut) or (0, 0)
+    return round(100 * (ok or 0) / n) if n and n >= 10 else None
+
+
+def seconds_per_answer(days: int = 30) -> float:
+    """The average time an answer took in the last `days` days (8 seconds if there's nothing yet)."""
+    cut = (cutoff() - days * 86400) * 1000
+    avg = _col().db.scalar("select avg(min(time, 60000)) from revlog where id >= ? and ease > 0", cut)
+    return round((avg or 8000) / 1000, 1)
+
+
 def _deck_ids(did: int) -> list[int]:
     try:
         return [int(x) for x in _col().decks.deck_and_child_ids(did)]
@@ -132,7 +169,7 @@ def forecast(did: int = 0) -> tuple[int, int]:
     return by_day.get(1, 0), sum(by_day.values())
 
 
-def decks_due(tree: Any) -> list[dict]:
+def decks_due(tree: Any, limit: int | None = 8) -> list[dict]:
     """Decks (any depth) with something to study today, the leaves first."""
     out: list[dict] = []
 
@@ -149,7 +186,7 @@ def decks_due(tree: Any) -> list[dict]:
 
     walk(tree, "")
     out.sort(key=lambda d: -(d["review"] + d["learn"] + d["new"]))
-    return out[:8]
+    return out[:limit]
 
 
 def exam_lines() -> list[str]:
@@ -281,20 +318,7 @@ def deck_tree(tree: Any | None = None) -> tuple[list[dict], list[dict]]:
     own = dict(col.db.all(f"select {HOME_DID}, count(distinct c.nid) from cards c group by {HOME_DID}"))
     own_f = dict(col.db.all("select did, count(distinct nid) from cards where odid != 0 group by did"))
     filtered_ids = {d.id for d in col.decks.all_names_and_ids() if col.decks.is_filtered(d.id)}
-
-    styles = deck_styles() if cfg("deck_colors") else {}
-
-    def node(n: Any, path: str, inherited: dict | None = None) -> dict | None:
-        name = f"{path}::{n.name}" if path else n.name
-        if is_exam_deck(name):
-            return None
-        mine = styles.get(str(n.deck_id)) or {}
-        style = {**(inherited or {}), **{k: v for k, v in mine.items() if v}}  # a sub-deck wears its parent's
-        kids = [x for x in (node(c, name, style) for c in n.children) if x and not x["filtered"]]
-        filt = n.deck_id in filtered_ids
-        return {"id": n.deck_id, "name": n.name, "full": name, "new": n.new_count, "learn": n.learn_count,
-                "review": n.review_count, "children": kids, "collapsed": bool(n.collapsed),
-                "own": (own_f if filt else own).get(n.deck_id, 0), "filtered": filt, "style": style}
+    node = _node_maker(own, own_f, filtered_ids)
 
     filtered: list[dict] = []
 
@@ -312,6 +336,60 @@ def deck_tree(tree: Any | None = None) -> tuple[list[dict], list[dict]]:
     find_filtered(tree, "")
     normal = [x for x in (node(c, "") for c in tree.children) if x and not x["filtered"]]
     return normal, filtered
+
+
+def _node_maker(own: dict, own_f: dict, filtered_ids: set) -> Any:
+    """node(tree node, parent path, inherited style) → the sidebar's dict for a deck and the decks under it."""
+    styles = deck_styles() if cfg("deck_colors") else {}
+
+    def node(n: Any, path: str, inherited: dict | None = None) -> dict | None:
+        name = f"{path}::{n.name}" if path else n.name
+        if is_exam_deck(name):
+            return None
+        mine = styles.get(str(n.deck_id)) or {}
+        style = {**(inherited or {}), **{k: v for k, v in mine.items() if v}}  # a sub-deck wears its parent's
+        kids = [x for x in (node(c, name, style) for c in n.children) if x and not x["filtered"]]
+        filt = n.deck_id in filtered_ids
+        return {"id": n.deck_id, "name": n.name, "full": name, "new": n.new_count, "learn": n.learn_count,
+                "review": n.review_count, "children": kids, "collapsed": bool(n.collapsed),
+                "own": (own_f if filt else own).get(n.deck_id, 0), "filtered": filt, "style": style}
+
+    node.styles = styles
+    return node
+
+
+def deck_branch(did: int) -> dict | None:
+    """(2.0.34) One deck and the decks under it, for a branch opened in a big tree – without the whole tree:
+    Anki's due tree from this deck down, and the question counts of its decks only."""
+    col = _col()
+    name = col.decks.name_if_exists(did)
+    if not name:
+        return None
+    sub = col.sched.deck_due_tree(did)
+    if sub is None:
+        return None
+    ids: list[int] = []
+
+    def walk(n: Any) -> None:
+        ids.append(int(n.deck_id))
+        for c in n.children:
+            walk(c)
+
+    walk(sub)
+    marks = ",".join(str(i) for i in ids)
+    own = dict(col.db.all(f"select {HOME_DID}, count(distinct c.nid) from cards c where {HOME_DID} in ({marks}) "
+                          f"group by {HOME_DID}"))
+    own_f = dict(col.db.all(f"select did, count(distinct nid) from cards where odid != 0 and did in ({marks}) group by did"))
+    filtered_ids = {i for i in ids if col.decks.is_filtered(i)}
+    node = _node_maker(own, own_f, filtered_ids)
+    parts = name.split("::")
+    inherited: dict = {}
+    for i in range(1, len(parts)):  # the colour / icon a parent passes down
+        pid = col.decks.id_for_name("::".join(parts[:i]))
+        mine = node.styles.get(str(pid)) or {} if pid else {}
+        inherited.update({k: v for k, v in mine.items() if v})
+    sub.name = parts[-1]
+    return node(sub, "::".join(parts[:-1]), inherited)
 
 
 def deck_cards(did: int, limit: int = 300, sort: str = "added") -> list[dict]:
@@ -572,3 +650,119 @@ def studied(day: dt.date | None = None) -> dict:
             planned.append({"id": cid, "q": plain((flds or "").split("\x1f")[0], 110) or "(ללא שאלה)"})
     return {"date": day.isoformat(), "title": H.hebrew_text(day, weekday=True), "learnt": learnt,
             "planned": planned, "is_today": day == t}
+
+
+_last_review: dict[str, Any] = {"key": None, "value": {}}
+
+
+def last_review_by_deck() -> dict[int, int]:
+    """Most recent rated review per original deck, including filtered cards. The query reads all of the review
+    history, so (2.0.35) it is kept until something changes: a new review (the newest revlog id – one index look-up),
+    a card moved to another deck (the cards' newest mod), another profile."""
+    col = _col()
+    key = (id(col), col.db.scalar("select max(id) from revlog"), col.db.scalar("select max(mod) from cards"))
+    if _last_review["key"] != key:
+        _last_review["value"] = dict(col.db.all(
+            f"select {HOME_DID}, max(r.id) from revlog r join cards c on c.id = r.cid "
+            f"where r.ease > 0 group by {HOME_DID}"))
+        _last_review["key"] = key
+    return dict(_last_review["value"])
+
+
+def with_last_review(nodes: list[dict], last: dict[int, int] | None = None) -> None:
+    """Each deck dict gets "last_review": the newest review in it or in the decks under it (ms, 0 = never)."""
+    last = last_review_by_deck() if last is None else last
+
+    def latest(n: dict) -> int:
+        n["last_review"] = max([last.get(n["id"], 0)] + [latest(c) for c in n["children"]])
+        return n["last_review"]
+
+    for n in nodes:
+        latest(n)
+
+
+def find_decks(text: str, limit: int = 60) -> list[dict]:
+    """Decks whose name (any level) has the text – the library's search."""
+    text = (text or "").strip().lower()
+    if not text:
+        return []
+    roots, _f = deck_tree()
+    out: list[dict] = []
+
+    def walk(n: dict) -> None:
+        if text in n["full"].lower():
+            out.append(n)
+        for c in n["children"]:
+            walk(c)
+
+    for n in roots:
+        walk(n)
+    return out[:limit]
+
+
+def cards_new_and_due(cids: list[int]) -> tuple[int, int]:
+    """(new, reviews due today) among these cards – a place's page."""
+    col = _col()
+    ids = ",".join(map(str, cids)) or "0"
+    new = col.db.scalar(f"select count() from cards where id in ({ids}) and queue = 0") or 0
+    due = col.db.scalar(f"select count() from cards where id in ({ids}) and queue = 2 and due <= ?", col.sched.today) or 0
+    return int(new), int(due)
+
+
+def first_fields(cids: list[int]) -> dict[int, str]:
+    """{card id: the note's first field (HTML)} – a list of questions."""
+    ids = ",".join(map(str, cids)) or "0"
+    rows = _col().db.all(f"select c.id, n.flds from cards c join notes n on n.id = c.nid where c.id in ({ids})")
+    return {int(cid): (flds or "").split("\x1f")[0] for cid, flds in rows}
+
+
+def notes_tagged_in_book(book: str) -> list[tuple[int, str]]:
+    """[(note id, tags)] of the notes with a place in this book – the books tree."""
+    from ..places import tags
+
+    return _col().db.all("select id, tags from notes where tags like ?", f"%{tags.PREFIX}{book}::%")
+
+
+def first_card_and_question(nids: set[int]) -> dict[int, tuple[int, str]]:
+    """{note id: (its first card, its question as plain text)} – the books tree's questions."""
+    if not nids:
+        return {}
+    rows = _col().db.all(f"select c.id, n.id, n.flds from cards c join notes n on n.id = c.nid where c.ord = 0 and n.id in "
+                         f"({','.join(map(str, nids))})")
+    return {nid: (cid, plain((flds or "").split("\x1f")[0], 80) or "(ללא שאלה)") for cid, nid, flds in rows}
+
+
+def book_counts() -> dict[str, int]:
+    """{book: questions with a place in it} – the library's books."""
+    from ..places import tags
+
+    count: dict[str, int] = {}
+    for t, in _col().db.all("select tags from notes where tags like ?", f"%{tags.PREFIX}%"):
+        for b in {b for b, _k in tags.places_of(t.split())}:
+            count[b] = count.get(b, 0) + 1
+    return count
+
+
+def done_today_by_deck() -> dict[int, int]:
+    """Questions answered today per original deck (the study center's progress) – one indexed range of revlog."""
+    from ..core.day import day_bounds, today
+
+    start, end = day_bounds(today())
+    return dict(_col().db.all(
+        f"select {HOME_DID}, count(distinct r.cid) from revlog r join cards c on c.id = r.cid "
+        f"where r.id >= ? and r.id < ? and r.ease > 0 group by {HOME_DID}", start, end))
+
+
+def workspace_rows(did: int, limit: int, offset: int, text: str = "") -> list:
+    """One representative card per note for the requested deck page; text: only notes that have it (2.0.35)."""
+    col = _col()
+    filtered = col.decks.is_filtered(did)
+    where = "c.did = ?" if filtered else "((c.did = ? and c.odid = 0) or c.odid = ?)"
+    args: list = [did] if filtered else [did, did]
+    join = ""
+    if text.strip():
+        join = " join notes n on n.id = c.nid"
+        where += " and n.flds like ?"
+        args.append(f"%{text.strip()}%")
+    return col.db.all(f"select min(c.id), c.nid from cards c{join} where {where} group by c.nid "
+                      "order by c.nid limit ? offset ?", *args, limit, offset)

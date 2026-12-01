@@ -1,0 +1,218 @@
+/* Optional home styles. All colours come from home.css; original styles are untouched. */
+#sl2:is(.style-workspace,.style-dashboard,.style-library,.style-focus) .design-home { flex: none; white-space: nowrap; }
+#sl2:is(.style-workspace,.style-dashboard,.style-library,.style-focus) button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Workspace: dense horizontal tools, broad working surface, list-like actions. */
+#sl2.style-workspace > header.top { gap: 4px; padding: 6px 9px; }
+#sl2.style-workspace > header.top button { border-radius: 4px; padding: 5px 9px; font-size: 13px; min-height: 30px; }
+#sl2.style-workspace > header.top .icon { width: auto; }
+#sl2.style-workspace .side { gap: 5px; padding: 8px; border-radius: 0; }
+#sl2.style-workspace .side .row { min-height: 25px; }
+#sl2.style-workspace main { padding: 16px 20px 32px; }
+#sl2.style-workspace .page { max-width: 1400px; gap: 10px; }
+#sl2.style-workspace .design-work-actions { display: flex; gap: 5px; flex-wrap: wrap; padding: 7px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; }
+#sl2.style-workspace :is(.stat,.card,.tile,.small,.primary,.ghost) { border-radius: 5px; }
+#sl2.style-workspace .stat { padding: 9px 12px; }
+#sl2.style-workspace .stat b { font-size: 22px; }
+#sl2.style-workspace .deckpage .tiles { grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 4px; }
+#sl2.style-workspace .deckpage .tile { display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 8px; text-align: start; }
+/* Dashboard: distinct navigation rail at wide sizes, hero and KPI cards. */
+#sl2.style-dashboard main { padding: 24px 22px 40px; }
+#sl2.style-dashboard .page { max-width: 1280px; }
+#sl2.style-dashboard .design-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 25px; border-radius: 18px; background: var(--accent); color: var(--accent-ink); }
+#sl2.style-dashboard .design-hero h2 { color: inherit; font-size: clamp(22px,4vw,34px); margin-top: 5px; }
+#sl2.style-dashboard .design-hero p { margin: 4px 0; }
+#sl2.style-dashboard .design-hero .primary { background: var(--panel); color: var(--text); padding: 13px 22px; }
+#sl2.style-dashboard .dash .stats { grid-template-columns: repeat(auto-fit,minmax(min(138px,100%),1fr)); gap: 12px; }
+#sl2.style-dashboard .dash .stat { min-height: 100px; border-radius: 16px; border-block-start: 3px solid var(--accent); box-shadow: 0 3px 12px rgba(0,0,0,.06); }
+#sl2.style-dashboard .dash .stat b { font-size: 30px; }
+#sl2.style-dashboard .dash .cols { gap: 18px; }
+#sl2.style-dashboard .dash .card { border-radius: 16px; padding: 18px; }
+#sl2.style-dashboard .dash .line { padding-block: 6px; border-bottom: 1px solid var(--line); }
+/* Library: shelf tiles, meaningful icons, comfortable text. */
+#sl2.style-library > header.top { gap: 5px; padding: 8px 12px; }
+#sl2.style-library > header.top button { border-radius: 999px; }
+#sl2.style-library .library-page { max-width: 1320px; gap: 12px; }
+#sl2 .library-heading { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+#sl2.style-library .library-page nav { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+#sl2.style-library .shelves { grid-template-columns: repeat(auto-fit,minmax(min(160px,100%),1fr)); gap: 14px; }
+#sl2.style-library .shelf { min-height: 150px; border: 1px solid var(--line); border-radius: 14px; padding: 16px; text-align: center; justify-items: center; align-content: center; box-shadow: 0 2px 7px rgba(0,0,0,.05); overflow-wrap: anywhere; }
+#sl2.style-library .shelf > .ic { width: 42px; height: 42px; color: var(--accent); padding: 7px; border-radius: 10px; background: var(--soft); }
+#sl2.style-library .shelf b { font-size: 17px; }
+#sl2.style-library .shelf small { color: var(--muted); }
+#sl2.style-library .side .row { min-height: 30px; }
+/* Focus: one main action, progress, quiet secondary controls. The normal tree remains accessible. */
+#sl2.style-focus > header.top { gap: 4px; padding: 6px 10px; }
+#sl2.style-focus > header.top :is(.ghost,.icon,.small) { background: transparent; border-color: transparent; box-shadow: none; }
+#sl2.style-focus .side { gap: 7px; }
+#sl2.style-focus .focus-home { max-width: 680px; min-height: min(560px,75vh); align-items: center; justify-content: center; text-align: center; padding: clamp(18px,4vw,50px) 16px; gap: 15px; }
+#sl2.style-focus .focus-home h1 { font-size: clamp(28px,5vw,46px); }
+#sl2.style-focus .focus-mark { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 22px; background: var(--panel); color: var(--accent); border: 1px solid var(--line); }
+#sl2.style-focus .focus-mark .ic { width: 34px; height: 34px; }
+#sl2 .design-kicker { font-size: 13px; letter-spacing: .04em; }
+#sl2.style-focus .focus-count { margin: 0; font-size: 17px; }
+#sl2.style-focus .focus-start { min-height: 52px; justify-content: center; width: min(100%,320px); font-size: 19px; border-radius: 14px; }
+#sl2.style-focus .focus-progress { display: grid; justify-items: center; gap: 6px; width: min(100%,320px); font-size: 13px; }
+#sl2.style-focus progress { width: 100%; height: 8px; accent-color: var(--accent); }
+#sl2.style-focus .focus-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+#sl2.style-focus .focus-actions button { padding: 9px 13px; }
+#sl2.style-focus .focus-details { padding: 6px; }
+#sl2.borsod.style-focus .focus-home :is(.design-kicker,.focus-count,.focus-progress,.focus-details) { color: var(--accent-ink); }
+@container (max-width: 490px) {
+  #sl2.style-dashboard .design-hero { padding: 15px; }
+  #sl2.style-dashboard .dash .stat { min-height: 75px; }
+  #sl2.style-dashboard .dash .stat b { font-size: 22px; }
+  #sl2.style-focus .focus-home { min-height: 0; }
+  #sl2.style-library .shelf { min-height: 110px; }
+}
+
+/* ---- 2.0.35: the library and the deck table (layouts.py, layouts.js). Colours from the look; every style. */
+/* a tile is a box with an open button and ★ (no button inside a button) */
+#sl2 .shelf { position: relative; padding: 0; overflow: hidden; }
+#sl2 .shelf-open { all: unset; box-sizing: border-box; display: grid; align-content: center; gap: 7px; width: 100%; height: 100%;
+  min-height: inherit; padding: 14px 16px; cursor: pointer; text-align: start; color: inherit; font: inherit; }
+#sl2 .shelf-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: inherit; }
+#sl2 .shelf-open .ic { width: 26px; height: 26px; color: var(--deck-color, var(--accent)); }
+#sl2 .shelf-open small { color: var(--muted); }
+#sl2 .shelf-open progress { width: 100%; height: 6px; accent-color: var(--deck-color, var(--accent)); }
+#sl2 .shelf[data-color] { border-inline-start-color: var(--deck-color); }
+#sl2 .shelf-star { position: absolute; top: 6px; inset-inline-end: 6px; border: 0; background: transparent; color: var(--muted);
+  font-size: 17px; line-height: 1; padding: 4px; cursor: pointer; opacity: .35; border-radius: 6px; }
+#sl2 .shelf:hover .shelf-star, #sl2 .shelf-star:focus-visible { opacity: 1; }
+#sl2 .shelf-star.on { color: var(--gold); opacity: 1; }
+#sl2 .library-page h2 { font-size: 15px; color: var(--muted); margin: 18px 0 6px; font-weight: 600; }
+#sl2 .library-page .shelves.recent .shelf, #sl2 .library-page .shelves.favs .shelf { min-height: 80px; }
+#sl2 .lib-tabs { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; }
+#sl2 .lib-tabs button { border: 0; background: transparent; padding: 4px 14px; border-radius: 999px; color: inherit; cursor: pointer; }
+#sl2 .lib-tabs button.on { background: var(--accent); color: var(--accent-ink); }
+#sl2 .lib-search { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); max-width: 520px; }
+#sl2 .lib-search input { border: 0; outline: 0; background: transparent; color: inherit; font: inherit; flex: 1; min-width: 0; }
+#sl2 .lib-search:focus-within { border-color: var(--accent); }
+#sl2 .lib-path { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 10px; }
+#sl2 .lib-level { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 4px; font-size: 18px; }
+#sl2 .library-page.searching > :not(.library-heading):not(.lib-search):not(#sl2-lresults) { display: none; }
+#sl2 #sl2-lresults { margin-top: 12px; }
+#sl2 .shelf.book .ic { color: var(--gold); }
+/* the deck table */
+#sl2 .deck-table-page { max-width: 1400px; }
+#sl2 .ws-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; }
+#sl2 .ws-tools .lib-search { flex: 1 1 200px; padding: 4px 10px; }
+#sl2 .deck-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+#sl2 .deck-table th { position: sticky; top: 0; background: var(--panel); z-index: 1; border-bottom: 2px solid var(--line);
+  text-align: start; padding: 0; }
+#sl2 .deck-table .sortby { all: unset; display: block; padding: 7px 8px; cursor: pointer; font-weight: 600; color: var(--muted); }
+#sl2 .deck-table .sortby[data-on="down"]::after { content: " ▾"; }
+#sl2 .deck-table .sortby[data-on="up"]::after { content: " ▴"; }
+#sl2 .deck-table td { padding: 3px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+#sl2 .deck-table tbody tr:hover { background: var(--soft); }
+#sl2 .deck-table td.tname { padding-inline-start: calc(4px + var(--d, 0) * 18px); width: 100%; white-space: normal; }
+#sl2 .deck-table.flat td.tname, #sl2 .deck-table.filtering td.tname { padding-inline-start: 4px; }
+#sl2 .deck-table.flat .caret, #sl2 .deck-table.filtering .caret { visibility: hidden; }
+#sl2 .deck-table .tname .name { all: unset; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+#sl2 .deck-table .tname .name .ic { width: 15px; height: 15px; color: var(--deck-color, var(--muted)); }
+#sl2 .deck-table .tname .name:hover span { text-decoration: underline; }
+#sl2 .deck-table .caret { width: 18px; display: inline-block; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+#sl2 .deck-table td.n { color: #2a64a8; } #sl2 .deck-table td.l { color: #c07a2c; } #sl2 .deck-table td.r { color: #2e7d4f; }
+#sl2 .deck-table td.d { color: var(--muted); font-size: 12.5px; }
+#sl2 .deck-table td.acts { opacity: .35; } #sl2 .deck-table tr:hover td.acts, #sl2 .deck-table td.acts:focus-within { opacity: 1; }
+#sl2.dark .deck-table td.n { color: #8db4e6; } #sl2.dark .deck-table td.l { color: #e0a96a; } #sl2.dark .deck-table td.r { color: #7cc39a; }
+@container (max-width: 620px) {
+  #sl2 .deck-table th:nth-child(5), #sl2 .deck-table td.t, #sl2 .deck-table th:nth-child(6), #sl2 .deck-table td.d { display: none; }
+}
+/* Ctrl+K */
+#sl2-palette { position: fixed; inset: 0; z-index: 1200; background: rgba(0,0,0,.25); display: grid; justify-items: center;
+  align-items: start; padding-top: 12vh; }
+#sl2-palette .box { width: min(560px, 92vw); background: var(--panel); color: var(--text); border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.3); overflow: hidden; }
+#sl2-palette input { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--line); padding: 13px 16px;
+  font: inherit; font-size: 16px; background: transparent; color: inherit; outline: 0; }
+#sl2-palette ul { list-style: none; margin: 0; padding: 4px; max-height: 50vh; overflow: auto; }
+#sl2-palette li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+#sl2-palette li small { color: var(--muted); white-space: nowrap; }
+#sl2-palette li.on { background: var(--accent); color: var(--accent-ink); } #sl2-palette li.on small { color: inherit; }
+#sl2-palette li.none { color: var(--muted); cursor: default; }
+/* the Workspace and Library styles on these screens */
+#sl2.style-workspace .deck-table { font-size: 13px; } #sl2.style-workspace .deck-table td { padding-block: 2px; }
+#sl2.style-library .shelf-open { justify-items: center; text-align: center; }
+#sl2.style-library .shelf-open .ic { width: 40px; height: 40px; padding: 7px; border-radius: 10px; background: var(--soft); }#sl2.style-library .shelf { padding: 0; }
+
+/* ---- 2.0.36: the dashboard start screen (designs.dashboard_home) and Focus's quiet top row */
+#sl2 .dboard { max-width: 1280px; gap: 14px; }
+#sl2 .dhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#sl2 .dhead h1 { margin: 0; }
+#sl2 .dhead .primary { padding: 11px 20px; font-size: 16px; }
+#sl2 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px; }
+#sl2 .kpi { display: grid; gap: 3px; padding: 16px 18px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line);
+  border-block-start: 3px solid var(--accent); box-shadow: 0 3px 12px rgba(0,0,0,.05); }
+#sl2 .kpi b { font-size: 30px; line-height: 1.1; } #sl2 .kpi b i { font-style: normal; font-size: 17px; color: var(--muted); }
+#sl2 .kpi span { font-weight: 600; } #sl2 .kpi small { color: var(--muted); }
+#sl2 .kpi.goal { border-block-start-color: var(--gold); } #sl2 .kpi.ret { border-block-start-color: #2e7d4f; }
+#sl2 .dcharts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+#sl2 .dchart { margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+#sl2 .dchart figcaption { font-weight: 600; margin-bottom: 8px; }
+#sl2 .dchart svg { width: 100%; height: 110px; display: block; }
+#sl2 .dchart rect { fill: var(--accent); opacity: .85; } #sl2 .dchart rect:hover { opacity: 1; }
+#sl2 .dchart .goal { stroke: var(--gold); stroke-width: 1.5; stroke-dasharray: 4 3; }
+#sl2 .dchart .axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 4px; }
+#sl2 .dcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 12px; }
+#sl2 .dcols .card { border-radius: 16px; padding: 16px 18px; }
+#sl2 .drow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 30%) auto auto; gap: 10px; align-items: center;
+  padding: 6px 0; border-bottom: 1px solid var(--line); }
+#sl2 .drow .link { text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sl2 .drow progress { width: 100%; height: 7px; accent-color: var(--accent); }
+#sl2 .drow .cnt { color: var(--muted); font-size: 13px; }
+#sl2 .dline { padding: 4px 0; border-bottom: 1px solid var(--line); }
+#sl2.dark .kpi, #sl2.dark .dchart { box-shadow: none; }
+/* Focus: the quiet top row; "⋯ כל הפעולות" opens the usual buttons */
+#sl2 .focus-tools { display: contents; } #sl2 .focus-tools[hidden] { display: none; }
+#sl2 .focus-more[aria-expanded="true"] { background: var(--soft); }
+#sl2 .focus-begin { margin: 0; color: var(--muted); } #sl2 .focus-begin .link { font-weight: 600; }
+#sl2.style-focus .focus-start:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+@container (max-width: 520px) { #sl2 .drow { grid-template-columns: minmax(0, 1fr) auto auto; } #sl2 .drow progress { display: none; } }
+/* ---- 2.0.37: the styles on the inner screens – deck page, adding, a question, a place, exams. Only the look of the parts
+   changes here (the screens and their actions are the same), and every look's colours are used. */
+/* Workspace – dense: less air, smaller headings, list-like tiles, a compact paper */
+#sl2.style-workspace .page h1 { font-size: 22px; }
+#sl2.style-workspace :is(.deckpage, .placepage) .stats { gap: 6px; }
+#sl2.style-workspace :is(.deckpage, .placepage, .exsum) .stat { padding: 8px 10px; border-radius: 6px; }
+#sl2.style-workspace :is(.deckpage, .placepage, .exsum) .stat b { font-size: 20px; }
+#sl2.style-workspace .paper { padding: 16px 20px; border-radius: 6px; box-shadow: none; }
+#sl2.style-workspace .addpage .pills { gap: 6px; }
+#sl2.style-workspace :is(.exampage, .exsum) > .card { padding: 12px 14px; border-radius: 6px; }
+#sl2.style-workspace .exrun .excard { border-radius: 6px; }
+/* Dashboard – cards: big numbers with an accent edge, rounded papers with a soft shadow */
+#sl2.style-dashboard :is(.deckpage, .placepage, .exsum) .stat { border-radius: 16px; border-block-start: 3px solid var(--accent);
+  padding: 16px; box-shadow: 0 3px 12px rgba(0,0,0,.06); }
+#sl2.style-dashboard :is(.deckpage, .placepage, .exsum) .stat b { font-size: 30px; }
+#sl2.style-dashboard .paper { border-radius: 20px; box-shadow: 0 6px 22px rgba(0,0,0,.08); }
+#sl2.style-dashboard .deckpage .tile { border-radius: 14px; }
+#sl2.style-dashboard :is(.exampage, .exsum) > .card { border-radius: 16px; }
+#sl2.style-dashboard .exrun .excard { border-radius: 18px; }
+/* Library – soft and roomy: a big title, rounded tiles, reading pages with more air */
+#sl2.style-library .page h1 { font-size: 30px; }
+#sl2.style-library .deckpage .tile { border-radius: 999px; justify-content: center; text-align: center; }
+#sl2.style-library :is(.readpage, .placepage) { line-height: 1.85; }
+#sl2.style-library .readpage .paper, #sl2.style-library .cardpage .paper { padding: 42px 52px; border-inline-start: 5px solid var(--gold); }
+#sl2.style-library .addpage .paper { padding: 38px 46px; }
+/* Focus – quiet: no frames or shadows, the actions faint until the mouse comes */
+#sl2.style-focus .paper { border-color: transparent; box-shadow: none; background: transparent; }
+#sl2.style-focus .deckpage .tile { background: transparent; border-color: transparent; color: var(--muted); }
+#sl2.style-focus .deckpage .tile:hover { color: var(--accent); background: var(--soft); }
+#sl2.style-focus .addpage .toolbar, #sl2.style-focus .cardpage .actions { opacity: .45; transition: opacity .15s; }
+#sl2.style-focus .addpage .paper:focus-within .toolbar, #sl2.style-focus .addpage .toolbar:hover,
+#sl2.style-focus .cardpage .actions:hover, #sl2.style-focus .cardpage .actions:focus-within { opacity: 1; }
+#sl2.style-focus :is(.deckpage, .placepage, .exsum) .stat { background: transparent; border-color: transparent; }
+#sl2.style-focus :is(.exampage, .exsum) > .card { box-shadow: none; }
+/* (2.0.46, from 40) compact_menus / fit_narrow_ui: the Ctrl+K palette and the deck table in a narrow window */
+#sl2[data-compact-menus] #sl2-palette .box { width: min(460px, 92vw); }
+#sl2[data-compact-menus] #sl2-palette input { padding: 8px 12px; }
+#sl2[data-compact-menus] #sl2-palette ul { max-height: 42vh; }
+#sl2[data-compact-menus] #sl2-palette li { padding: 5px 8px; }
+#sl2[data-fit-width] #sl2-palette li span { min-width: 0; overflow-wrap: anywhere; }
+
+@container (max-width: 570px) {
+  #sl2[data-fit-width] .deck-table :is(th, td, .sortby) { padding-inline: 3px; }
+  #sl2[data-fit-width] .deck-table .tname { padding-inline-start: min(calc(4px + var(--d, 0) * 12px), 30px); }
+  #sl2[data-fit-width] .deck-table .tname .name { min-width: 0; }
+}

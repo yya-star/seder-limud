@@ -59,6 +59,7 @@ def _start() -> None:
     features.FEATURES.extend(f for f in loaded if f.status == "failed")
     hooks.on("main_window_did_init", menu.build, "menu")
     hooks.on("profile_did_open", features.profile_opened, "profile")
+    hooks.on("profile_will_close", features.profile_closing, "profile closing")  # (2.0.37)
 
 
 try:

@@ -53,7 +53,7 @@
 | מיון השאלות בסרגל (⇅) | `SORTS` ב-frame.py, `deck_cards(sort=…)` ב-data.py, הפקודה `side-sort` |
 | חיפוש, ＋ חפיסה, ＋ שאלה מעל החפיסות | `.deckhead` ב-frame.py |
 | שאלה נפתחת ישר לעריכה (`card_edit_direct`) | `default_mode` ב-`home/pages/card.py` |
-| סגנונות דף הבית: רגיל / כמו בגרסה 1 / נקי (`home_style`) | `HOME_STYLES` ב-`theme/__init__.py`; `style-…` על `#sl2` (frame.py); סוף home.css |
+| סגנונות דף הבית: רגיל / כמו בגרסה 1 / נקי / שולחן עבודה / לוח בקרה / ספרייה / מיקוד (`home_style`) | `HOME_STYLES` ב-`theme/__init__.py`; `style-…` על `#sl2` (frame.py); סוף home.css; `home/pages/designs.py`, `home/web/designs.css` |
 | זיהוי מקום מתוך שדה, חיפוש גמיש | `Library.find_source` ב-`places/library.py` (טהור, נבדק ב-unit); החלון: `AssignDialog` ב-`places/dialogs.py` (`source_field`); העברה לחפיסה לפי המקום: האירועים `ensure_place_decks` / `move_to_place_decks` ב-`home/actions.py` |
 | פיצול תפריט סדר לימוד לכמה תפריטים | `core/menu.py` (`MENUS`); ההגדרה `menu_layout` (split / single) |
 | דף החפיסה (אריחים) | `home/pages/deck.py`; הסגנון: `home.css` |
@@ -101,6 +101,29 @@
 | חלונות בלי מסגרת (שורת כותרת משלנו, שינוי גודל) | `theme/frameless.py` (`make_frameless`; חלון ההוספה של התוסף דרך האירוע `window_will_show`) |
 | API לתוספים אחרים (מקורות מאוצריא): מקום מטקסט, כמה שאלות במקום, דף מקום, שאלה במקום, המקום שבחלון ההוספה, `📜 מקור` | `api.py` (`API_NAME` / `API_VERSION`; `register_source_opener`) |
 | גרירת שאלות בסרגל הצד (אנקי מקבל השלכה רק כש-`allow_drops`) | `home/web/home.js` (dragstart / drop / dragend) ו-`drag` ב-`home/cmds/cards.py` |
+| מראה › צבעים: ערכה עם תצוגה מקדימה וצבעים אישיים לכל ערכה (29-Astra) | `theme/palette.py` (`valid` / `attributes` / `build`); `data-palette` על `#sl2` (frame.py) |
+| מרכז לימוד (`start_view = studio`, 29-Astra) | `home/pages/studio.py`; הנתונים ב-`data.done_today_by_deck` |
+| החץ לסגירת סרגל הצד ופתיחתו (29-Astra) | `.side-toggle` בתוך `.side-resize` (frame.py), `sidebar-switch` ב-home.js |
+| חלון ההוספה של אנקי על החפיסה שנבחרה | `open_anki_add` ב-`home/actions.py` (`full-add`, וסרגל הפעולות) |
+| שינוי מראה מגיע לסרגל הפעולות בלי תלות בין החלקים | האירוע `look_changed` (`theme/looks.redraw` → `home.command_strip.apply`) |
+| ארבע שכבות הממשק ו"סגנונות ממשק" (מקורי / שולחן עבודה / לוח בקרה / ספרייה / מיקוד) | `home/interface.py` (`PRESETS`, `preset_of` – הסגנון נקרא מהשכבות, אין לו הגדרה משלו) |
+| מרכז העיצוב: סגנון, שכבות, תצוגה מקדימה אמיתית | `home/design_center.py`; `config.preview` – `cfg` רואה בחירות שעוד לא נשמרו בזמן ציור התצוגה |
+| פתיחת ענף בעץ גדול – רק הענף מחושב | `data.deck_branch` (`deck_due_tree(did)`), `deck_tree_html(branch)` |
+| ספרייה: חיפוש בכל הרמות, המשך ללמוד, מועדפים (★), מדפים לפי רמות, מדף ספרים | `library` / `library_results` / `_books` ב-`home/pages/layouts.py`; הפקודות `library-search`, `lib-pin` |
+| שולחן עבודה: טבלת חפיסות (מיון, סינון, קיפול) וחיפוש בשאלות בדף חפיסה | `deck_table` ו-`deck_workspace(…, text)` ב-layouts.py; `home/web/layouts.js` |
+| Ctrl+K – קפיצה לחפיסה או לפעולה (`command_palette`) | הפקודה `palette` (navigate.py), `SL2.palette` ב-layouts.js |
+| "נלמדה לאחרונה" – נשמר עד חזרה חדשה | `data.last_review_by_deck` (מפתח: ה-revlog וה-mod האחרונים) |
+| לוח בקרה: כרטיסי נתונים, גרפים (SVG), יעד, תחזית | `dashboard_home` / `_bars` / `_kpi` ב-`home/pages/designs.py`; `forecast_days` / `answers_by_day` / `retention` / `seconds_per_answer` ב-data.py |
+| מיקוד: כפתור אחד, זמן משוער, שורה עליונה שקטה ("⋯ כל הפעולות") | `focus_home` ב-designs.py; `focus-more` ב-frame.py ו-layouts.js |
+| המצב השמור (home_state.json) – משותף לחלקים | `core/state.py` (`home/state.py` מפנה אליו) |
+| שמירת שאלה ומקום→חפיסה | `questions/saving.py` (`home/actions.py` מפנה אליו) |
+| חיי הפרופיל: "דור" הפרופיל, ניקוי לכל חלק בסגירה, פעולה מושהית רק באותו פרופיל | `generation` / `profile_closing` / `Feature.on_close` ב-`core/features.py`; `later` ב-`core/qt.py` |
+| התפריטים של התוסף – מעוגלים, בצבעי המראה (`menus_style`) | `core/ui.menu`; `theme.theme.menu_qss` |
+| הסגנונות על המסכים הפנימיים (דף חפיסה, הוספה, שאלה, מקום, מבחנים) | סוף `home/web/designs.css` |
+| הדפדפן וחלונות ההוספה והעריכה של אנקי בעיצוב התוסף (`anki_windows_style`) | `theme/ankiwindows.py` – גיליון סגנון לכל חלון לבד, בין סימונים; `keep_on_screen` |
+| סגירת סרגל הצד ופתיחתו: פינה / כפתור בשורה העליונה / פס בקצה (`side_toggle`) | `side_toggle_style` ו-`data-sidetoggle` ב-frame.py; סוף home.css |
+| ההוספה המהירה בכל גובה המסך, רק הרוחב משתנה (`quick_add_full_height`) | `full_height` ב-`questions/quickwin.py` |
+| התאמה לחלון צר (`fit_narrow_ui`) ותפריטים צפופים (`compact_menus`) | `adapt_controls` ב-`core/settings_form.py`, `_fit_page` ב-`core/settings.py`; `data-fit-width` / `data-compact-menus` ב-frame.py וסוף home.css / designs.css; `menu_spacing_qss` ב-`theme/theme.py` |
 | יומן התקלות וחלון האבחון | `core/errors.py`, `core/diagnostics.py` |
 | הבא / הקודם בלי לענות (`review_nav`, Alt+→ / Alt+←) | `review/nav.py`; החיצים על הדף: `SLR.nav` ב-`review/web/review.js` |
 | גודל הכפתורים, המקש עליהם, הסתרת המרווחים, שורת ההסבר מתחת לכפתורים | `review/extras.py` (`bar_js`, `ease_hint_left`) + `review/web/bottom.js` (`SLRB.setup`) + bottom.css |

@@ -33,6 +33,7 @@ from ..core.qt import mw as _mw
 
 config.register({
     "review_style": True,
+    "review_layout": "default",
     "review_badge": True,
     "inline_edit": False,  # 2.0.21: off by default (another editing add-on, e.g. Edit Field During Review, does more)
     "inline_edit_trigger": "click",
@@ -79,9 +80,11 @@ def _on_content(web_content: Any, context: Any) -> None:
 
     if isinstance(context, Reviewer):
         web_content.css.append(_url("review/web/review.css"))
+        web_content.css.append(_url("review/web/appearance.css"))
         web_content.js.append(_url("review/web/review.js"))
     elif isinstance(context, ReviewerBottomBar):  # the big buttons only with review_style (bottom.js)
         web_content.css.append(_url("review/web/bottom.css"))
+        web_content.css.append(_url("review/web/appearance-bottom.css"))
         web_content.js.append(_url("review/web/bottom.js"))
 
 
@@ -111,6 +114,11 @@ def _on_card(text: str, card: Any, kind: str) -> str:
         except Exception:
             log_error("review badge")
     cls = [look_class() if cfg("review_style") else "plain", "answer" if kind == "reviewAnswer" else "question"]
+    from .appearance import active_layout
+
+    layout = active_layout()
+    if layout != "default":
+        cls.append("layout-" + layout)
     if cfg("fit_to_screen"):
         cls.append("fit")
     if cfg("review_style") and cfg("card_style") == "scroll":

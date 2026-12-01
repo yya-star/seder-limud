@@ -26,6 +26,35 @@ def set_style_provider(fn: Callable[[], str]) -> None:
     _provider = fn
 
 
+_menu_provider: list[Callable[[], str]] = []
+
+
+def set_menu_style_provider(fn: Callable[[], str]) -> None:
+    """(2.0.37) The look part gives the add-on's menus their style (menus_style); without it – Anki's menus."""
+    _menu_provider[:] = [fn]
+
+
+def menu(parent: Any = None, title: str = "") -> Any:
+    """A menu of the add-on (a deck's ⋯, the sort, the menu bar, the fixed menu's "עוד"): rounded, roomy, in the look's
+    colours – its sub-menus too. Plain if the style is off or fails."""
+    from aqt.qt import QMenu, Qt
+
+    m = QMenu(title, parent) if title else QMenu(parent)
+    m.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    qss = ""
+    if _menu_provider:
+        try:
+            qss = _menu_provider[0]() or ""
+        except Exception:
+            from .errors import log_error
+
+            log_error("menu style")
+    if qss:
+        m.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)  # (the rounded corners show)
+        m.setStyleSheet(qss)
+    return m
+
+
 def dialog_qss() -> str:
     if _provider:
         try:
@@ -37,14 +66,15 @@ def dialog_qss() -> str:
     return DEFAULT_QSS
 
 
-def style_dialog(dlg: Any, title: str | None = None, min_width: int | None = None) -> None:
+def style_dialog(dlg: Any, title: str | None = None, min_width: int | None = None, *, fit: bool = True) -> None:
     if title is not None:
         dlg.setWindowTitle(title)
     dlg.setLayoutDirection(rtl())
     dlg.setStyleSheet(dialog_qss())
     if min_width:
         dlg.setMinimumWidth(min_width)
-    fit_when_shown(dlg)
+    if fit:
+        fit_when_shown(dlg)
 
 
 # ---------------------------------------------------------------- windows that fit the screen
@@ -102,13 +132,13 @@ def make_scrollable(dlg: Any) -> bool:
     return True
 
 
-def fit_to_screen(dlg: Any) -> None:
+def fit_to_screen(dlg: Any, *, scroll: bool = True) -> None:
     av = available_screen(dlg)
     max_w, max_h = int(av.width() * 0.96), int(av.height() * 0.92)
     if dlg.minimumWidth() > max_w:
         dlg.setMinimumWidth(max_w)
     hint = dlg.sizeHint()
-    if max(hint.height(), dlg.minimumSizeHint().height(), dlg.height()) > max_h:
+    if scroll and max(hint.height(), dlg.minimumSizeHint().height(), dlg.height()) > max_h:
         make_scrollable(dlg)
     if dlg.minimumHeight() > max_h:
         dlg.setMinimumHeight(max_h)

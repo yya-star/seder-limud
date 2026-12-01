@@ -1,0 +1,43 @@
+/* Optional reviewer layouts. No DOM replacement; all card actions stay in the existing reviewer.
+   Scope to styled cards, and yield to the existing clean mode. */
+html:not(.slr-clean) #slr.layout-workspace:not(.plain) {
+  border-radius: 5px; box-shadow: none; margin-top: 10px; padding: 20px 30px;
+  font-family: "Segoe UI", Arial, sans-serif; font-size: var(--slr-fs, 23px); line-height: 1.5;
+}
+html:not(.slr-clean) body:has(#slr.layout-workspace) #slr-top {
+  box-sizing: border-box; padding: 5px 10px; border: 1px solid currentColor;
+  border-radius: 4px; font-size: 12px; gap: 8px; margin-bottom: 0;
+}
+html:not(.slr-clean) #slr.layout-dashboard:not(.plain) {
+  border-radius: 22px; padding: 30px 38px; margin-top: 12px; border-top: 4px solid var(--accent);
+}
+html:not(.slr-clean) body:has(#slr.layout-dashboard) #slr-top {
+  box-sizing: border-box; display: grid; grid-template-columns: minmax(0,1fr) auto;
+  gap: 6px 14px; padding: 10px 14px; border: 1px solid currentColor; border-radius: 12px;
+  margin-bottom: 0;
+}
+html:not(.slr-clean) body:has(#slr.layout-dashboard) #slr-top .pieces { grid-column: 1; grid-row: 1; }
+html:not(.slr-clean) body:has(#slr.layout-dashboard) #slr-top .progtext { grid-column: 2; grid-row: 1; font-weight: 700; }
+html:not(.slr-clean) body:has(#slr.layout-dashboard) #slr-top .prog { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 8px; }
+html:not(.slr-clean) #slr.layout-library:not(.plain) {
+  border-radius: 3px; padding: 44px 52px; line-height: 1.9; border-inline-start: 5px solid var(--accent);
+  box-shadow: 3px 5px 0 var(--line); font-size: var(--slr-fs, 28px);
+}
+html:not(.slr-clean) #slr.layout-library hr { margin-block: 32px; }
+html:not(.slr-clean) #slr.layout-focus:not(.plain) {
+  border: 0; box-shadow: none; background: transparent; border-radius: 0;
+  padding: 40px 30px; font-size: var(--slr-fs, 30px); line-height: 1.75;
+}
+/* A dark surrounding palette can differ from the paper (especially borsod). Keep paper contrast. */
+html:not(.slr-clean) #slr.layout-focus.borsod:not(.plain) { color: #fff4d6; --line: #d5c69f; }
+html:not(.slr-clean) body:has(#slr.layout-focus) #slr-top { gap: 8px; font-size: 12px; }
+html:not(.slr-clean) body:has(#slr.layout-focus) #slr-top .prog { height: 3px; }
+html:not(.slr-clean) body:has(#slr.layout-focus) .slr-nav { box-shadow: none; }
+html:not(.slr-clean) body:has(#slr[class*="layout-"]) #slr-top .pieces { min-width: 0; overflow-wrap: anywhere; }
+@media(max-width: 620px) {
+  html:not(.slr-clean) #slr[class*="layout-"]:not(.plain) { padding: 18px 16px; }
+  html:not(.slr-clean) body:has(#slr[class*="layout-"]) #slr-top { flex-wrap: wrap; padding: 6px; }
+  html:not(.slr-clean) body:has(#slr.layout-dashboard) #slr-top { grid-template-columns: minmax(0,1fr); }
+  html:not(.slr-clean) body:has(#slr.layout-dashboard) #slr-top .progtext { grid-column: 1; grid-row: 2; }
+  html:not(.slr-clean) body:has(#slr.layout-dashboard) #slr-top .prog { grid-row: 3; }
+}

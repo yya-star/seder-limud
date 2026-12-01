@@ -15,12 +15,16 @@ from . import pages, state
 
 PREFIX = "sl2:"
 COMMANDS: dict[str, Callable[[dict], None]] = {}
+_loaded = False
 # commands that open a page: remembered, so the page comes back after Anki redraws
 PAGES = ("library", "dash", "deck", "card", "place", "studied", "exams", "study", "anki", "leeches", "place-read")
 
 
 def command(*names: str) -> Callable[[Callable[[dict], None]], Callable[[dict], None]]:
     def deco(fn: Callable[[dict], None]) -> Callable[[dict], None]:
+        for n in names:
+            if n in COMMANDS and COMMANDS[n] is not fn:
+                raise ValueError(f"Duplicate home command: {n}")
         for n in names:
             COMMANDS[n] = fn
         return fn
@@ -83,9 +87,11 @@ def dispatch(c: dict) -> None:
 
 def _load() -> None:
     """Import the command modules once (they register themselves)."""
-    if COMMANDS:
+    global _loaded
+    if _loaded:
         return
     import importlib
 
     for name in ("navigate", "sidebar", "study", "decks", "cards", "exams"):
         importlib.import_module(f"{__package__}.cmds.{name}")
+    _loaded = True

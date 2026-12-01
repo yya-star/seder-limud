@@ -16,7 +16,7 @@ from typing import Any, Callable
 
 from . import config, features
 from .errors import log_error
-from .ui import button, label, note, style_dialog, title
+from .ui import button, fit_to_screen, label, note, style_dialog, title
 
 _tabs: list[tuple[int, str, Callable[[Any], Any]]] = []
 _STATUS = {"on": "פעיל", "off": "כבוי", "failed": "נכשל בהפעלה – ראו יומן התקלות", "": ""}
@@ -80,16 +80,38 @@ def _parts_tab(parent: Any) -> Any:
     return sa
 
 
+def _fit_page(page: Any, parent: Any) -> Any:
+    from aqt.qt import QScrollArea
+
+    from .settings_form import adapt_controls
+
+    if isinstance(page, QScrollArea):
+        adapt_controls(page.widget())
+        return page
+    adapt_controls(page)
+    scroller = QScrollArea(parent)
+    scroller.setWidgetResizable(True)
+    scroller.setWidget(page)
+    scroller.page = page
+    if hasattr(page, "save"):
+        scroller.save = page.save
+    return scroller
+
+
 def open_settings(tab: str = "") -> Any:
     from aqt import mw
-    from aqt.qt import QDialog, QHBoxLayout, QListWidget, QTabWidget, QVBoxLayout
+    from aqt.qt import QDialog, QHBoxLayout, QListWidget, QSizePolicy, QTabWidget, QVBoxLayout
 
     d = QDialog(mw)
-    style_dialog(d, "הגדרות – סדר לימוד", min_width=700)
+    narrow = bool(config.cfg("fit_narrow_ui"))
+    style_dialog(d, "הגדרות – סדר לימוד", min_width=460 if narrow else 700, fit=not narrow)
     d.resize(980, 680)
     lay = QVBoxLayout(d)
     tabs = QTabWidget(d)
     tabs.tabBar().hide()
+    if narrow:
+        # Hidden pages may have large minimums. Only the viewport controls the shell.
+        tabs.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
     navigation = QListWidget(d)
     navigation.setAccessibleName("נושאי ההגדרות")
     navigation.setFixedWidth(156)
@@ -98,7 +120,8 @@ def open_settings(tab: str = "") -> Any:
         tab = "דף הבית"
     for _order, name, build in sorted(_tabs, key=lambda t: t[0]):
         try:
-            pages.append((name, build(d)))
+            page = build(d)
+            pages.append((name, _fit_page(page, d) if narrow else page))
         except Exception:
             log_error(f"settings tab {name}")
     pages.append(("חלקי התוסף", _parts_tab(d)))
@@ -138,6 +161,8 @@ def open_settings(tab: str = "") -> Any:
     lay.addLayout(row)
     d.tabs = tabs  # type: ignore[attr-defined]
     d.pages = pages  # type: ignore[attr-defined]
+    if narrow:
+        fit_to_screen(d, scroll=False)
     d.show()
     return d
 

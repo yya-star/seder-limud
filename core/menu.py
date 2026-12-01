@@ -60,7 +60,9 @@ def build() -> None:
     global _built
     try:
         from aqt import mw
-        from aqt.qt import QMenu, Qt, qconnect
+        from aqt.qt import Qt, qconnect
+
+        from .ui import menu as styled_menu
 
         bar = mw.form.menubar
         for m in _menus:
@@ -74,7 +76,7 @@ def build() -> None:
         for title, sections in _layout():
             if not any(_items[sec] for sec in sections):
                 continue
-            menu = QMenu(title, mw)
+            menu = styled_menu(mw, title)
             menu.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
             try:
                 bar.insertMenu(mw.form.menuHelp.menuAction(), menu)
@@ -89,7 +91,7 @@ def build() -> None:
                     menu.addSeparator()
                 first = False
                 for label, fn in _items[section]:
-                    item = _label_with_icon(label, color, menu)
+                    item = label_with_icon(label, color, menu)
                     act = menu.addAction(item) if isinstance(item, str) else item
                     if not isinstance(item, str):
                         menu.addAction(act)
@@ -109,7 +111,7 @@ def _icon_color() -> str:
         return "#1f3a5f"
 
 
-def _label_with_icon(label: str, color: str, parent: Any) -> Any:
+def label_with_icon(label: str, color: str, parent: Any) -> Any:
     """A line icon instead of the emoji at the start of the label (emoji look different on
     every computer). If the icon can't be drawn, the label stays as written."""
     from aqt.qt import QAction
@@ -131,3 +133,9 @@ def labels() -> list[str]:
     for menu in _menus:
         out += [(a.data() or a.text()) if not a.isSeparator() else "—" for a in menu.actions()]
     return out
+
+
+def sections_for_toolbar():
+    """Read-only snapshot of registered groups for the persistent toolbar."""
+    return [(title, tuple(item for section in sections for item in _items[section]))
+            for title, sections in MENUS if any(_items[section] for section in sections)]

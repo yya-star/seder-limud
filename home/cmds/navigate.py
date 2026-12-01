@@ -10,7 +10,7 @@ from .. import pages, state
 
 @command("dash")
 def dash(c: dict) -> None:
-    show(pages.dashboard(), "dash")
+    show(pages.dashboard(force_overview=c.get("detail") == "1"), "dash")
 
 
 @command("deck")
@@ -67,7 +67,9 @@ def add(c: dict) -> None:
     did = num(c.get("deck")) or state.get("current_deck") or mw().col.decks.get_current_id()
     text, label = _place_text(c)
     if how == "window":
-        mw().onAddCard()
+        from ...questions import addwindow
+
+        addwindow.open_add_window(did, text, blank=_blank_place(c))
         return
     show(pages.add_page(did, text, label), "add")
 
@@ -116,7 +118,7 @@ def activity_view(c: dict) -> None:
     from ...core.config import cfg, set_cfg
 
     set_cfg("dash_activity_view", "calendar" if cfg("dash_activity_view") == "heatmap" else "heatmap")
-    show(pages.dashboard(), "dash")
+    show(pages.dashboard(force_overview=(state.get("view") or {}).get("detail") == "1"), "dash")
 
 
 @command("welcome-look")
@@ -143,14 +145,66 @@ def tour(c: dict) -> None:
 @command("library")
 def library_view(c: dict) -> None:
     from ..pages.layouts import library
-    show(library(num(c.get("id"))), "library")
+    show(library(num(c.get("id")), c.get("tab") or "decks"), "library")
+
+
+@command("palette")
+def palette(c: dict) -> None:
+    """(2.0.35) Ctrl+K: the decks and the actions, for the page to filter as one types (layouts.js)."""
+    import json
+
+    from ...core.config import cfg
+    from ...core.features import is_active
+    from .. import data
+
+    if not cfg("command_palette"):
+        return
+    items = [{"a": "study-all", "t": "לימוד יומי", "k": "פעולה"}, {"a": "add", "t": "שאלה חדשה", "k": "פעולה"},
+             {"a": "dash", "t": "דף הבית – הסקירה", "k": "פעולה", "detail": "1"},
+             {"a": "library", "t": "ספרייה", "k": "פעולה"}, {"a": "anki-browse", "t": "הדפדפן של אנקי", "k": "פעולה"},
+             {"a": "settings", "t": "הגדרות התוסף", "k": "פעולה"}, {"a": "sync", "t": "סנכרון", "k": "פעולה"}]
+    if is_active("exams"):
+        items += [{"a": "exams", "t": "מבחן ותרגול", "k": "פעולה"}, {"a": "study", "t": "לימוד מותאם", "k": "פעולה"}]
+    if is_active("data"):
+        items.append({"a": "backup", "t": "גיבוי מלא עכשיו", "k": "פעולה"})
+
+    def walk(n: dict) -> None:
+        items.append({"a": "deck", "id": n["id"], "t": n["full"].replace("::", " › "), "k": "חפיסה",
+                      "due": n["new"] + n["learn"] + n["review"]})
+        for ch in n["children"]:
+            walk(ch)
+
+    for n in data.deck_tree()[0]:
+        walk(n)
+    run(f"window.SL2 && SL2.palette && SL2.palette({json.dumps(items, ensure_ascii=False)});")
+
+
+@command("library-search")
+def library_search(c: dict) -> None:
+    """(2.0.35) The library's search: the tiles of every deck whose name has the text."""
+    from ..pages.layouts import library_results
+
+    text = (c.get("q") or "").strip()
+    run(pages.js_call("fill", "sl2-lresults", library_results(text) if len(text) >= 2 else ""))
+
+
+@command("lib-pin")
+def lib_pin(c: dict) -> None:
+    """★ on a library tile: in / out of "מועדפים" (the same list as "שמור להמשך" on a deck page)."""
+    from .. import views
+
+    did = num(c["id"])
+    pins = state.get("pinned_decks", []) or []
+    state.put("pinned_decks", [i for i in pins if i != did] if did in pins else pins + [did])
+    show(views.current_page([]), "library")
 
 
 @command("workspace-page")
 def workspace_page(c: dict) -> None:
     from ..pages.layouts import deck_workspace
     from ...core.config import cfg
-    run(pages.js_call("fill", "sl2-work", deck_workspace(num(c["id"]), cfg("deck_view"), max(0, num(c.get("page"))))))
+    run(pages.js_call("fill", "sl2-work", deck_workspace(num(c["id"]), cfg("deck_view"), max(0, num(c.get("page"))),
+                                                         c.get("q") or "")))
 
 
 @command("workspace-detail")

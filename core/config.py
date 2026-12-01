@@ -32,6 +32,24 @@ DEFAULTS: dict[str, Any] = {
 
 _cache: dict[str, Any] | None = None
 _listeners: list[Callable[[], None]] = []
+_overlay: dict[str, Any] = {}  # values seen by cfg() for a moment (preview), never saved
+
+
+class preview:  # noqa: N801 – used as `with config.preview({...}):`
+    """The design center draws the real page with choices not saved yet: inside the `with`, cfg() sees them."""
+
+    def __init__(self, values: dict[str, Any]) -> None:
+        self.values = dict(values)
+        self.before: dict[str, Any] = {}
+
+    def __enter__(self) -> "preview":
+        self.before = dict(_overlay)
+        _overlay.update(self.values)
+        return self
+
+    def __exit__(self, *_exc: Any) -> None:
+        _overlay.clear()
+        _overlay.update(self.before)
 
 
 def register(defaults: dict[str, Any]) -> None:
@@ -62,7 +80,9 @@ def _load() -> dict[str, Any]:
 def cfg(key: str) -> Any:
     """The current value (a copy for lists and dicts, so callers can't change the cache)."""
     conf = _load()
-    if key in conf:
+    if key in _overlay:
+        value = _overlay[key]
+    elif key in conf:
         value = conf[key]
     elif key in DEFAULTS:
         value = DEFAULTS[key]
@@ -157,8 +177,19 @@ def _m4_backup_button(conf: dict[str, Any]) -> dict[str, Any]:
     return conf
 
 
+def _m5_interface_layers(conf: dict[str, Any]) -> dict[str, Any]:
+    # 2.0.34: the start screen is chosen only by start_view, the navigation only by home_layout (home_style is the
+    # look of the parts). Who chose library / focus / dashboard in 2.0.30–2.0.33 keeps the same screen.
+    style = conf.get("home_style", "default")
+    if style in ("library", "focus") and conf.get("start_view", "original") == "original":
+        conf["start_view"] = style
+    if style == "dashboard" and conf.get("home_layout", "original") == "original":
+        conf["home_layout"] = "rail"
+    return conf
+
+
 MIGRATIONS: list[Callable[[dict[str, Any]], dict[str, Any]]] = [_m0_initial, _m1_backup_auto, _m2_editor_in_home,
-                                                                _m3_one_anki_menu, _m4_backup_button]
+                                                                _m3_one_anki_menu, _m4_backup_button, _m5_interface_layers]
 CONFIG_VERSION = len(MIGRATIONS)
 
 

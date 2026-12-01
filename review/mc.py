@@ -12,6 +12,7 @@ from typing import Any
 
 from ..core.config import cfg
 from ..core.errors import log_error
+from ..core.qt import later
 
 RIGHT, WRONG = 3, 1  # Good / Again
 
@@ -23,7 +24,6 @@ def ease_for(value: str) -> int | None:
 
 def on_result(value: str) -> None:
     from aqt import mw
-    from aqt.qt import QTimer
 
     r = mw.reviewer
     ease = ease_for(value)
@@ -42,7 +42,7 @@ def on_result(value: str) -> None:
             if mw.state == "review" and r.state == "answer" and r.card and r.card.id == cid:
                 r._answerCard(ease)
 
-        QTimer.singleShot(max(300, int(cfg("mc_auto_rate_delay_ms") or 1200)), go)
+        later(max(300, int(cfg("mc_auto_rate_delay_ms") or 1200)), go, "mc auto rate")
 
 
 def on_message(handled: tuple, message: str, context: Any) -> tuple:

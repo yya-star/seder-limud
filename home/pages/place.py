@@ -14,18 +14,15 @@ def place_page(book: str, key: str) -> str:
     lib = store.library()
     b = lib.books.get(book, {})
     cids = store.cids_for_place(book, key)
-    col = data._col()
-    ids = ",".join(map(str, cids)) or "0"
-    new = col.db.scalar(f"select count() from cards where id in ({ids}) and queue = 0") or 0
-    due = col.db.scalar(f"select count() from cards where id in ({ids}) and queue = 2 and due <= ?",
-                        col.sched.today) or 0
+    new, due = data.cards_new_and_due(cids)
+    ids = ",".join(map(str, cids)) or "0"  # (the browser button's search)
     crumbs = [b.get("sec_he", "")] + ([b["grp"]] if b.get("grp") else [])
     if key:
         crumbs.append(b.get("full", ""))
         crumbs += [n["f"] for n in (lib.path(book, key.split("..")[0]) or [])[:-1]]
-    rows = dict(col.db.all(f"select c.id, n.flds from cards c join notes n on n.id = c.nid where c.id in ({ids})"))
+    rows = data.first_fields(cids)
     qs = "".join(
-        f'<button class="qline" data-act="card" {_attrs(id=cid)}>{E(data.plain((rows.get(cid) or "").split(chr(31))[0], 140) or "(ללא שאלה)")}</button>'
+        f'<button class="qline" data-act="card" {_attrs(id=cid)}>{E(data.plain(rows.get(cid) or "", 140) or "(ללא שאלה)")}</button>'
         for cid in store.sort_by_order(book, key, cids)[:200])
     title = store.place_label(book, key) if key else b.get("full", book)
     return f"""

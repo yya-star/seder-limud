@@ -227,6 +227,35 @@ QPushButton {{ padding: 5px 10px; border-radius: 7px; }}
     return ""
 
 
+def menu_spacing_qss() -> str:
+    if _cfg("compact_menus", True):
+        return """
+QMenu { padding: 3px; }
+QMenu::item { padding: 3px 17px 3px 8px; margin: 0; }
+QMenu::separator { margin: 3px 7px; }
+QMenu::right-arrow, QMenu::left-arrow { margin: 0 3px; }
+"""
+    return ""
+
+
+def menu_qss() -> str:
+    """(2.0.37, menus_style) The add-on's menus: rounded corners, room around each line, the look's colours."""
+    from ..core.config import cfg
+
+    if not cfg("menus_style"):
+        return ""
+    c = colors()
+    return f"""
+QMenu {{ background: {c['surface']}; color: {c['text']}; border: 1px solid {c['border']}; border-radius: 10px;
+    padding: 6px; font-family: {font_stack()}; font-size: {px(13)}px; }}
+QMenu::item {{ padding: 6px 26px 6px 14px; border-radius: 6px; margin: 1px 0; background: transparent; }}
+QMenu::item:selected {{ background: {c['accent_soft']}; color: {c['accent']}; }}
+QMenu::item:disabled {{ color: {c['muted']}; }}
+QMenu::separator {{ height: 1px; background: {c['border']}; margin: 5px 10px; }}
+QMenu::right-arrow, QMenu::left-arrow {{ margin: 0 6px; }}
+{menu_spacing_qss()}"""
+
+
 def dialog_qss() -> str:
     c = colors()
     f = font_stack()

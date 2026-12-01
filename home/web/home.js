@@ -324,6 +324,8 @@
   var resizing = null;
   document.addEventListener("mousedown", function (e) {
     var h = e.target.closest && e.target.closest(".side-resize"); if (!h) return;
+    if (e.target.closest(".side-toggle")) { e.preventDefault(); return; }
+    if (root().classList.contains("side-hidden")) return;
     var side = root() && root().querySelector(".side"); if (!side) return;
     e.preventDefault();
     resizing = { side: side, right: side.getBoundingClientRect().right };
@@ -343,6 +345,7 @@
   });
   document.addEventListener("dblclick", function (e) {
     var h = e.target.closest && e.target.closest(".side-resize"); if (!h) return;
+    if (e.target.closest(".side-toggle") || root().classList.contains("side-hidden")) return;
     var side = root() && root().querySelector(".side"); if (side) side.style.width = "";
     cmd({ a: "side-width", w: 0 });
   });
@@ -388,8 +391,17 @@
 
 (function (S) {
   S.handlers["sidebar-switch"] = function (button) {
+    // (29-Astra) the page keeps its scroll position; the sidebar comes back at its width
+    var main = document.getElementById("sl2-main");
+    var scroll = main.scrollTop;
     var hidden = S.root().classList.toggle("side-hidden");
-    button.textContent = hidden ? "הצג סרגל צד" : "הסתר סרגל צד";
+    main.scrollTop = scroll;
+    // (2.0.39) every toggle (the corner, the top-row button) says the same
+    document.querySelectorAll("#sl2 [data-act=sidebar-switch]").forEach(function (b) {
+      b.title = hidden ? "הצג סרגל צד" : "הסתר סרגל צד";
+      b.setAttribute("aria-label", b.title);
+      b.setAttribute("aria-expanded", String(!hidden));
+    });
     button.setAttribute("aria-expanded", String(!hidden));
     S.cmd({a:"sidebar-hidden", hidden:hidden});
   };
@@ -412,7 +424,8 @@
     if (selected) selected.focus();
   };
   document.addEventListener("keydown", function (event) {
-    var button = event.target.closest(".workindex button");
+    // (2.0.33) the target can be the document itself (no .closest) – every key press threw an error before
+    var button = event.target && event.target.closest && event.target.closest(".workindex button");
     if (!button) return;
     var next = event.key === "ArrowDown" ? button.nextElementSibling :
                event.key === "ArrowUp" ? button.previousElementSibling : null;

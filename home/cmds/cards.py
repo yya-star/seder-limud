@@ -284,8 +284,8 @@ def full_editor(c: dict) -> None:
 
 @command("full-add")
 def full_add(c: dict) -> None:
-    """Adding with Anki's own editor, in a window (as in 1.x)."""
-    mw().onAddCard()
+    """Anki's own add window – with the deck chosen here (2.0.28 opened it on Anki's last deck)."""
+    actions.open_anki_add(num(c.get("deck")) or state.get("current_deck"))
 
 
 # ---------------------------------------------------------------- adding many at once

@@ -16,6 +16,7 @@ from typing import Any
 
 from ..core.config import cfg, set_cfg
 from ..core.errors import log_error, user_dir
+from ..core.qt import later
 from ..core.qt import mw as _mw
 
 PREFIX = "גיבוי סדר לימוד"
@@ -203,12 +204,15 @@ def backup_due() -> bool:
     return days is None or days >= gap
 
 
+def on_close() -> None:
+    """The profile closes: its half-hourly check stops (core/qt.later), so the next profile arms its own."""
+    _auto["armed"] = False
+
+
 def auto_backup(delay_ms: int = 8000) -> None:
     """Daily / weekly full backup, by the setting. It needs the collection to close for a moment,
     so it waits for a calm screen (the deck list or a deck's page) and checks again every half hour
     while Anki stays open."""
-    from aqt.qt import QTimer
-
     if _auto["armed"] or cfg("backup_auto") not in AUTO_GAP:
         return
     _auto["armed"] = True
@@ -223,9 +227,9 @@ def auto_backup(delay_ms: int = 8000) -> None:
                 backup_now(mw)
         except Exception:
             log_error("auto backup")
-        QTimer.singleShot(30 * 60 * 1000, check)
+        later(30 * 60 * 1000, check, "auto backup")
 
-    QTimer.singleShot(delay_ms, check)
+    later(delay_ms, check, "auto backup")  # (2.0.37: stops with its profile; on_close re-arms the next one)
 
 
 # ---------------------------------------------------------------- the daily copy
@@ -254,7 +258,6 @@ def daily_copy(force: bool = False) -> str | None:
 
 def auto_daily_copy(delay_ms: int = 20000) -> None:
     """When the profile opens: a little later and in the background, so Anki doesn't pause."""
-    from aqt.qt import QTimer
 
     if not cfg("daily_copy"):
         return
@@ -280,7 +283,7 @@ def auto_daily_copy(delay_ms: int = 20000) -> None:
                 success=lambda dst: set_cfg("last_daily_copy", today) if dst else None) \
             .failure(failed).without_collection().run_in_background()
 
-    QTimer.singleShot(delay_ms, start)
+    later(delay_ms, start, "daily copy")
 
 
 # ---------------------------------------------------------------- restoring

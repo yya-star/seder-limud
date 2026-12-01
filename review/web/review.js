@@ -103,6 +103,9 @@
     if (!c || !c.classList.contains("fit") || c.classList.contains("plain")) return;
     c.style.fontSize = "";
     var size = parseFloat(getComputedStyle(c).fontSize), room = window.innerHeight - 90;
+    if (Array.from(c.classList).some(function (s) { return s.indexOf("layout-") === 0; })) {
+      room = Math.max(100, window.innerHeight - Math.max(0, c.getBoundingClientRect().top) - 18);
+    }
     while (c.offsetHeight > room && size > 17) { size -= 1; c.style.fontSize = size + "px"; }
   }
   window.addEventListener("resize", fit);

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...core import features
+from ...core.ui import menu as styled_menu
 from ..bridge import command, dispatch, mw, num
 from .. import actions, state
 
@@ -21,12 +22,12 @@ def new_subdeck(c: dict) -> None:
 
 @command("deck-menu")
 def deck_menu(c: dict) -> None:
-    from aqt.qt import QCursor, QMenu
+    from aqt.qt import QCursor
 
     from ...core.decks import open_options
 
     did = num(c["id"])
-    m = QMenu(mw())
+    m = styled_menu(mw())
     m.addAction("שאלה חדשה בחפיסה…", lambda: dispatch({"a": "add", "deck": did}))
     m.addAction("שאלת רב ברירה בחפיסה…", lambda: dispatch({"a": "add-type", "id": "new:mc", "deck": did}))
     if features.is_active("exams"):
@@ -174,13 +175,13 @@ def sync(c: dict) -> None:
 
 @command("menu")
 def main_menu(c: dict) -> None:
-    from aqt.qt import QCursor, QMenu
+    from aqt.qt import QCursor
 
     from ...core.settings import open_settings
     from .. import set_classic_once
 
     main = mw()
-    m = QMenu(main)
+    m = styled_menu(main)
     m.addAction("ייבוא קובץ…", main.onImport)
     m.addAction("דפדפן", main.onBrowse)
     m.addAction("סטטיסטיקה", main.onStats)

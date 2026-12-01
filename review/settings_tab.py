@@ -24,6 +24,18 @@ _CHECKS = [
     ("hide_answer_intervals", "להסתיר את הזמן עד החזרה הבאה (מעל הכפתורים)"),
     ("ease_hint", "בהתחלה: שורה קטנה מתחת לכפתורים שמסבירה מה כל אחד אומר (נעלמת לבד)"),
 ]
+_SHORT_CHECKS = {
+    "answer_buttons_style": "כפתורי תשובה צבעוניים",
+    "review_badge": "שורת מידע מעל הכרטיס",
+    "inline_edit": "עריכה ישירה על הכרטיס",
+    "fields_panel": "עריכת כל שדות הכרטיס עם F2",
+    "arrow_rating": "דירוג באמצעות החיצים",
+    "clean_review": "ממשק נקי בזמן לימוד (Ctrl+Shift+F)",
+    "mc_highlight_suggestion": "הדגשת דירוג מוצע ברב ברירה",
+    "review_nav": "מעבר בין שאלות באמצעות החיצים",
+    "fixed_text_zoom": "Ctrl+גלגלת משנה את רוחב הכרטיס",
+    "ease_hint": "הסבר קצר מתחת לכפתורי התשובה",
+}
 _TRIGGERS = [("click", "לחיצה"), ("dbl", "לחיצה כפולה"), ("ctrl", "Ctrl + לחיצה")]
 # (setting, label, choices) – combo boxes under the check boxes
 _COMBOS = [
@@ -42,9 +54,14 @@ def build(parent: Any) -> Any:
     v.addWidget(title("מסך הלימוד"))
     v.addWidget(note("המראה עצמו (שקט / בור סוד / קלף / כהה) נבחר בדף הבית, והוא משותף לשני המסכים. "
                      "\"למה השאלה כאן?\" נפתח במקש W."))
+    v.addWidget(note("הפריסה של מסך הלימוד (רגיל / שולחן עבודה / לוח בקרה / ספרייה / מיקוד) נבחרת בלשונית "
+                     "\"מראה › עיצוב\", יחד עם שאר הממשק. כפתורי התשובה משתנים רק אם הופעל עיצוב הכפתורים."))
+    fit_width = bool(cfg("fit_narrow_ui"))
     boxes = {}
     for key, text in _CHECKS:
-        b = QCheckBox(text, page)
+        b = QCheckBox(_SHORT_CHECKS.get(key, text) if fit_width else text, page)
+        if fit_width and key in _SHORT_CHECKS:
+            b.setToolTip(text)
         b.setChecked(bool(cfg(key)))
         v.addWidget(b)
         boxes[key] = b

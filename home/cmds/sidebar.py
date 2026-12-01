@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ...core.ui import menu as styled_menu
 from ..bridge import command, mw, num, run
 from .. import pages, state
 
@@ -103,7 +104,7 @@ def collapse_decks(c: dict) -> None:
 def side_sort(c: dict) -> None:
     """⇅: how the questions under each deck are sorted – by adding, newest, א–ב, or by a field chosen
     from the fields of the question types in use."""
-    from aqt.qt import QCursor, QMenu
+    from aqt.qt import QCursor
 
     from ..pages.frame import SORTS
 
@@ -112,7 +113,7 @@ def side_sort(c: dict) -> None:
         return
     col = mw().col
     cur = state.get("side_sort", "added") or "added"
-    m = QMenu(mw())
+    m = styled_menu(mw())
     for key, text in SORTS:
         a = m.addAction(("✓  " if key == cur else "     ") + text)
         a.triggered.connect(lambda _c=False, k=key: _set_sort(k))
@@ -151,13 +152,13 @@ def toggle_filtered(c: dict) -> None:
 
 @command("look")
 def look(c: dict) -> None:
-    from aqt.qt import QCursor, QMenu
+    from aqt.qt import QCursor
 
     from ...theme.looks import apply_look
     from .. import theme_class
 
     cur = theme_class()
-    m = QMenu(mw())
+    m = styled_menu(mw())
     from ...theme.looks import NAMES
 
     for key, name, desc in NAMES:
@@ -175,7 +176,8 @@ def look(c: dict) -> None:
 
         def set_style(k: str) -> None:
             set_cfg("home_style", k)
-            mw().deckBrowser.refresh()
+            if mw().state == "deckBrowser":
+                mw().deckBrowser.refresh()
 
         for key, text in HOME_STYLES:
             a = sub.addAction(("✓  " if key == cur_style else "     ") + text)

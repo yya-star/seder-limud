@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from ..core import config, menu
 from ..core.features import Feature
-from ..core.qt import lazy
+from ..core.qt import later, lazy
 
 config.register({
     "backup_folder": "",
@@ -46,16 +46,15 @@ def _setup() -> None:
 
 
 def _on_profile() -> None:
-    from aqt.qt import QTimer
-
     from .backup import auto_backup, auto_daily_copy
 
     auto_daily_copy()
     auto_backup()
-    QTimer.singleShot(4000, lazy("data.borsod", "offer"))
+    later(4000, lazy("data.borsod", "offer"), "borsod offer")
 
 
 FEATURE = Feature(
     key="data", title="גיבוי, ייבוא וייצוא", setting="data_enabled", setup=_setup, on_profile=_on_profile,
+    on_close=lazy("data.backup", "on_close"),
     description="גיבוי מלא בלחיצה, העתק יומי של הגיבוי לתיקייה מחוץ לאנקי, שחזור (מיזוג או החלפה), ייבוא תיקייה של "
                 "חפיסות, ייבוא מ\"קל לזכור\", ייצוא ל-Word ול-PDF, והעברת ההגדרות מבור סוד.")

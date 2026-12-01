@@ -48,13 +48,68 @@ class Heading:
 DAY_NAMES = [(6, "ראשון"), (0, "שני"), (1, "שלישי"), (2, "רביעי"), (3, "חמישי"), (4, "שישי"), (5, "שבת")]
 
 
+def adapt_controls(page: Any) -> None:
+    from aqt.qt import QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QSizePolicy, QSpinBox, QWidget, Qt
+
+    class CheckCaption(QLabel):
+        def __init__(self, checkbox: Any) -> None:
+            super().__init__(checkbox.text())
+            self.checkbox = checkbox
+            self.setTextFormat(Qt.TextFormat.PlainText)
+            self.setWordWrap(True)
+            self.setBuddy(checkbox)
+            self.setToolTip(checkbox.toolTip())
+
+        def mouseReleaseEvent(self, event: Any) -> None:
+            if event.button() == Qt.MouseButton.LeftButton:
+                self.checkbox.setFocus()
+                self.checkbox.click()
+            super().mouseReleaseEvent(event)
+
+    for form in page.findChildren(QFormLayout):
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
+        for row in range(form.rowCount()):
+            item = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+            if item is not None and isinstance(item.widget(), QLabel):
+                item.widget().setWordWrap(True)
+    for combo in page.findChildren(QComboBox):
+        combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        combo.setMinimumContentsLength(13)
+        combo.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        combo.view().setTextElideMode(Qt.TextElideMode.ElideRight)
+        for index in range(combo.count()):
+            combo.setItemData(index, combo.itemText(index), Qt.ItemDataRole.ToolTipRole)
+    for spin in page.findChildren(QSpinBox):
+        spin.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+    for checkbox in page.findChildren(QCheckBox):
+        if len(checkbox.text()) < 50:
+            continue
+        parent = checkbox.parentWidget()
+        layout = parent.layout()
+        if layout is None:
+            continue
+        row = QWidget(parent)
+        if layout.replaceWidget(checkbox, row) is None:
+            row.deleteLater()
+            continue
+        contents = QHBoxLayout(row)
+        contents.setContentsMargins(0, 0, 0, 0)
+        caption = CheckCaption(checkbox)
+        checkbox.setAccessibleName(checkbox.text())
+        checkbox.setText("")
+        contents.addWidget(checkbox, 0, Qt.AlignmentFlag.AlignTop)
+        contents.addWidget(caption, 1)
+
+
 def build(parent: Any, title_text: str, items: list, intro: str = "",
           on_save: Callable[[dict], Any] | None = None) -> Any:
-    from aqt.qt import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLineEdit, QScrollArea, QSpinBox,
+    from aqt.qt import (QCheckBox, QComboBox, QFormLayout, QGridLayout, QHBoxLayout, QLineEdit, QScrollArea, QSpinBox,
                         QVBoxLayout, QWidget)
 
     from .ui import button, label, note, title
 
+    narrow = bool(cfg("fit_narrow_ui"))
     page = QWidget(parent)
     v = QVBoxLayout(page)
     v.addWidget(title(title_text))
@@ -99,16 +154,20 @@ def build(parent: Any, title_text: str, items: list, intro: str = "",
             form.addRow(it.label, w)
         elif it.kind == "days":
             w = QWidget()
-            row = QHBoxLayout(w)
+            row = QGridLayout(w) if narrow else QHBoxLayout(w)
             row.setContentsMargins(0, 0, 0, 0)
             boxes = []
             chosen = {int(x) for x in (val or [])}
-            for wd, name in DAY_NAMES:
+            for index, (wd, name) in enumerate(DAY_NAMES):
                 cb = QCheckBox(name)
                 cb.setChecked(wd in chosen)
-                row.addWidget(cb)
+                if narrow:
+                    row.addWidget(cb, index // 4, index % 4)
+                else:
+                    row.addWidget(cb)
                 boxes.append((wd, cb))
-            row.addStretch()
+            if not narrow:
+                row.addStretch()
             getters[it.key] = lambda boxes=boxes: sorted(wd for wd, cb in boxes if cb.isChecked())
             form.addRow(it.label, w)
         elif it.kind == "order":

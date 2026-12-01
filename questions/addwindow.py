@@ -21,7 +21,7 @@ from ..core.qt import mw as _mw
 
 def _state(key: str, default: Any = None) -> Any:
     try:
-        from ..home import state
+        from ..core import state
 
         return state.get(key, default)
     except Exception:
@@ -30,7 +30,7 @@ def _state(key: str, default: Any = None) -> Any:
 
 def _put(key: str, value: Any) -> None:
     try:
-        from ..home import state
+        from ..core import state
 
         state.put(key, value)
     except Exception:
@@ -276,7 +276,7 @@ class AddPanel(QWidget):
             note.tags = [t for t in note.tags if not t.startswith(tags.PREFIX)] + [tags.make_tag(hit[0], hit[1])]
             store.learn_from(self.place.text())
             if self.by_place is not None and self.by_place.isChecked():
-                from ..home import actions
+                from . import saving as actions
 
                 did = actions.deck_for_place(hit[0], hit[1])
             _put("add_place", [self.place.text().strip(), hit[2]])

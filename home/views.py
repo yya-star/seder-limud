@@ -48,9 +48,11 @@ def current_page(pending: list) -> str:
         kind = v.get("a")
         if kind == "deck" and mw().col.decks.name_if_exists(int(v["id"])):
             return pages.deck_page(int(v["id"]))
+        if kind == "dash" and v.get("detail") == "1":
+            return pages.dashboard(force_overview=True)
         if kind == "library":
             from .pages.layouts import library
-            return library(int(v.get("id") or 0))
+            return library(int(v.get("id") or 0), v.get("tab") or "decks")
         if kind == "card":
             # the question may have been deleted since (in the browser, by another add-on…): then the overview
             if mw().col.db.scalar("select 1 from cards where id = ?", int(v["id"])):

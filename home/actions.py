@@ -170,53 +170,30 @@ def save_field(nid: int, index: int, html: str) -> None:
         col.update_note(note)
 
 
-def add_note(did: int, ntid: int, fields: list[str], tags: list[str]) -> int | None:
-    """Add a question; returns its first card's id (None if the fields are empty)."""
-    col = _mw().col
-    model = col.models.get(ntid) or col.models.current()
-    note = col.new_note(model)
-    for i, html in enumerate(fields[:len(note.fields)]):
-        note.fields[i] = html
-    if not note.fields[0].strip():
-        return None
-    note.tags = [t for t in tags if t]
-    col.add_note(note, did)
-    return note.cards()[0].id
+def open_anki_add(did: int | None = None) -> None:
+    """Anki's own add window, on the given deck (both of Anki's add windows: the old one and the new editor)."""
+    mw = _mw()
+    mw.onAddCard()
+    if not did or not mw.col.decks.name_if_exists(did):
+        return
+    import aqt
+
+    win = (aqt.dialogs._dialogs.get("AddCards") or [None, None])[1]
+    try:
+        if hasattr(win, "set_deck"):  # the add window Anki has had for years
+            win.set_deck(did)
+        elif hasattr(win, "load_new_note"):  # the new editor (Svelte)
+            win.load_new_note(deck_id=did)
+    except Exception:
+        from ..core.errors import log_error
+
+        log_error("Anki's add window: the deck")
 
 
-def place_deck_name(book: str, key: str, detail: str | None = None) -> str:
-    """A deck path for a place. detail "full" (the setting place_decks_detail, default): section ›
-    book › the level above the siman / daf / chapter (הלכות…, פרק…, פרשת…) › siman / daf / chapter, e.g.
-    "שולחן ערוך::יורה דעה::הלכות בשר בחלב::סימן פ״ז"; "group": without that level
-    ("שולחן ערוך::יורה דעה::סימן פ״ז")."""
-    from ..core.config import cfg
-    from ..places import store
+from ..questions.saving import add_note, deck_for_place, place_deck_name  # noqa: E402 – (2.0.36) moved here from this file
 
-    detail = detail or cfg("place_decks_detail") or "full"
-    lib = store.library()
-    b = lib.books.get(book, {})
-    parts = [b.get("sec_he") or "ספרים", b.get("he") or book]
-    if key:
-        first = key.split("..")[0]
-        gkey, group = lib.group_of(book, first)
-        if detail == "full":
-            path = lib.path(book, first) or []
-            keys = [n.get("k") for n in path]
-            if gkey in keys and keys.index(gkey) > 0:
-                parts.append(path[keys.index(gkey) - 1].get("f", ""))
-        if group:
-            parts.append(group)
-    return "::".join(p.replace("::", " ") for p in parts if p)
+MOVED = (add_note, deck_for_place)  # (still answer to home.actions.<name> – the home part's commands and the tests)
 
-
-def deck_for_place(book: str, key: str) -> int:
-    """The deck for a place (made if it doesn't exist yet)."""
-    col = _mw().col
-    name = place_deck_name(book, key)
-    did = col.decks.id_for_name(name)
-    if not did:
-        did = col.decks.id(name)
-    return int(did)
 
 
 def reorganize_place_decks() -> tuple[int, int]:

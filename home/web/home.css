@@ -633,7 +633,14 @@ html.sl2-resizing, html.sl2-resizing * { cursor: col-resize !important; user-sel
   #sl2.layout-rail:not([data-source-room="1"]) > .body { min-width: 0; }
 }
 
-#sl2.side-hidden .side, #sl2.side-hidden .side-resize {display:none}
+/* (29-Astra) the arrow on the sidebar's edge */
+#sl2.side-hidden .side {display:none}
+#sl2.side-hidden .side-resize {width:16px;margin:0;cursor:default}
+#sl2 .side-toggle {position:absolute;top:45%;left:50%;transform:translateX(-50%);width:24px;height:44px;
+  border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--accent);z-index:3;padding:2px}
+#sl2 .side-toggle svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}
+#sl2.side-hidden .side-toggle svg {transform:rotate(180deg)}
+#sl2 .side-toggle:focus-visible {outline:2px solid var(--accent)}
 #sl2 .addpage .placepill {min-width:0;max-width:100%;height:2.6em;box-sizing:border-box;white-space:nowrap;flex-wrap:nowrap}
 #sl2 .placepill input {min-width:3em}
 #sl2-place-res {min-width:0;max-width:36%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -665,3 +672,77 @@ html.sl2-resizing, html.sl2-resizing * { cursor: col-resize !important; user-sel
 #sl2.command-icons > header.top button.icon::after {content:attr(aria-label);font-size:12px}
 #sl2.command-icons > header.top .ic {width:18px;height:18px}
 #sl2.command-icons > header.top button:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+
+/* (29-Astra) the study center (start_view = studio) */
+#sl2 .studio {max-width:56rem;margin-inline:auto}
+#sl2 .studio-resume {padding:clamp(16px,4vw,36px);background:var(--panel);border-inline-start:5px solid var(--accent);border-radius:12px}
+#sl2 .studio-row {display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:12px}
+#sl2 .studio-row > div {flex:1;min-width:0}
+#sl2 .studio-row small {display:block;margin-block:4px}
+#sl2 .studio-row progress {width:min(100%,20rem);height:7px;accent-color:var(--accent)}
+#sl2 .studio-row details {position:relative}
+#sl2 .studio-row summary {cursor:pointer;list-style:none;padding:7px}
+#sl2 .studio-row details > div {position:absolute;inset-inline-end:0;min-width:9rem;background:var(--panel);
+  border:1px solid var(--line);padding:6px;z-index:5}
+/* (29-Astra) מראה › צבעים: own colours per look (theme/palette.py sets data-palette and the variables on #sl2) */
+#sl2[data-palette~="bg"] {background:var(--bg);color:var(--ink-bg)}
+#sl2[data-palette~="side"] .side {background:var(--side);color:var(--ink-side)}
+#sl2[data-palette~="paper"] .paper {background:var(--paper);--text:var(--ink-paper);--gold:var(--ink-paper);color:var(--text)}
+#sl2[data-palette~="accent"] button.primary {background:var(--accent)!important;color:var(--ink-accent)!important}
+/* ---- 2.0.39: closing / opening the sidebar (side_toggle) – quieter than the framed arrow in the middle */
+/* corner (default): a small faint chevron at the top of the sidebar's edge; brighter on hover; a thin strip stays when closed */
+#sl2[data-sidetoggle] .side-toggle { top: 8px; left: 50%; transform: translateX(-50%); width: 16px; height: 26px; padding: 0;
+  border: 0; border-radius: 6px; background: transparent; color: var(--muted); opacity: .45; display: grid; place-items: center;
+  cursor: pointer; transition: opacity .15s, background .15s; }
+#sl2[data-sidetoggle] .side-toggle svg { width: 13px; height: 13px; }
+#sl2[data-sidetoggle] .side-resize:hover .side-toggle, #sl2[data-sidetoggle] .side-toggle:hover,
+#sl2[data-sidetoggle] .side-toggle:focus-visible { opacity: 1; color: var(--accent); background: var(--soft); }
+#sl2.side-hidden[data-sidetoggle] .side-resize { width: 12px; background: color-mix(in srgb, var(--line) 45%, transparent); }
+#sl2.side-hidden[data-sidetoggle="corner"] .side-toggle { opacity: .8; }
+/* bar: a small icon at the start of the top row (the edge keeps only the width handle) */
+#sl2[data-sidetoggle="bar"] .side-toggle { display: none; }
+#sl2[data-sidetoggle="bar"].side-hidden .side-resize { width: 0; }
+#sl2 .side-toggle-bar { flex: none; }
+#sl2.side-hidden .side-toggle-bar { background: var(--soft); color: var(--accent); }
+/* edge: nothing until the mouse comes to the edge; when closed, the whole edge opens it */
+#sl2[data-sidetoggle="edge"] .side-toggle { opacity: 0; }
+#sl2[data-sidetoggle="edge"] .side-resize:hover .side-toggle { opacity: .9; }
+#sl2.side-hidden[data-sidetoggle="edge"] .side-resize { width: 7px; background: transparent; transition: width .15s, background .15s; }
+#sl2.side-hidden[data-sidetoggle="edge"] .side-toggle { top: 0; height: 100%; width: 100%; border-radius: 0; }
+#sl2.side-hidden[data-sidetoggle="edge"] .side-resize:hover { width: 16px; background: var(--soft); }
+/* (2.0.46, from 40) fit_narrow_ui: base the form layout on the reading pane, including when the tree is expanded. */
+#sl2[data-fit-width] > .body { min-width: 0; }
+#sl2[data-fit-width] .side { max-width: min(640px, 52vw); }
+#sl2[data-fit-width] #sl2-main { overflow-wrap: anywhere; }
+#sl2[data-fit-width] #sl2-main :is(img, video, iframe) { max-width: 100%; }
+#sl2[data-fit-width] #sl2-main img { height: auto; }
+#sl2[data-fit-width] #sl2-main :is(.grow, .pill, .pill input, .pill select, .seg, .byfield.wide, .exkeys .wide) {
+  min-width: 0; max-width: 100%;
+}
+#sl2[data-fit-width] #sl2-main .pill :is(input, select) { flex: 0 1 auto; }
+#sl2[data-fit-width] #sl2-main .seg { flex-wrap: wrap; }
+#sl2[data-fit-width] #sl2-main :is(.grades, .exdeck, .exscore, .exhead) { flex-wrap: wrap; }
+#sl2[data-fit-width] .qprev { min-width: 0; }
+#sl2[data-fit-width] .quickgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+@media (max-width: 700px) {
+  #sl2[data-fit-width] #sl2-main { padding-inline: 12px; }
+  #sl2[data-fit-width].borsod .side { margin-inline: 4px; }
+  #sl2[data-fit-width] .side { min-width: min(200px, 45vw); }
+  #sl2[data-fit-width] .multibar { flex-wrap: wrap; }
+}
+@container (max-width: 570px) {
+  #sl2[data-fit-width] #sl2-main :is(.quickgrid, .addpage.layout-side .pair) { grid-template-columns: minmax(0, 1fr); }
+  #sl2[data-fit-width] .quickgrid textarea { min-height: 180px; }
+  #sl2[data-fit-width] #sl2-main :is(.looks, .tiles, .stats) {
+    grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  }
+  #sl2[data-fit-width] #sl2-main .grades button { flex: 1 1 110px; min-width: 0; padding-inline: 10px; }
+  #sl2[data-fit-width] #sl2-main .exform .byfield.wide { flex: 1 1 100%; flex-wrap: wrap; }
+  #sl2[data-fit-width] #sl2-main .exform .byfield.wide input { min-width: 0; }
+  #sl2[data-fit-width] #sl2-main .exform .byfield.wide .ok { white-space: normal; }
+}
+#sl2[data-compact-menus] .studio-row summary { padding: 4px; }
+#sl2[data-compact-menus] .studio-row details > div {
+  min-width: min(8rem, 64vw); max-width: min(12rem, 70vw); padding: 3px;
+}
+#sl2[data-compact-menus] .studio-row details button { padding: 4px 6px; }

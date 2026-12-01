@@ -74,6 +74,7 @@ PATHS = {
     "close": '<path d="M4 4l8 8M12 4l-8 8"/>',
     "doc": '<path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3M6 8.5h4M6 11h4"/>',
     "swap": '<path d="M3 5.5h9l-2.5-2.5M13 10.5H4l2.5 2.5"/>',
+    "panel": '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M10 3v10"/>',  # (2.0.39) the sidebar, on the right (RTL)
     "tour": '<path d="M3 13.5V3l9 3.5L3 10"/>',
 }
 

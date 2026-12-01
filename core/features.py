@@ -26,6 +26,7 @@ class Feature:
     setting: str | None = None  # None = always on
     setup: Callable[[], None] | None = None  # at start-up, before a profile is open
     on_profile: Callable[[], None] | None = None  # every time a profile opens
+    on_close: Callable[[], None] | None = None  # (2.0.37) when the profile closes: its windows, timers, flags
     description: str = ""  # one line for the settings window
     status: str = field(default="", init=False)  # "on" / "off" / "failed"
 
@@ -35,6 +36,22 @@ class Feature:
 
 
 FEATURES: list[Feature] = []
+_generation = [0]  # (2.0.37) goes up every time a profile closes – a delayed action of the old one stops (core/qt.later)
+
+
+def generation() -> int:
+    return _generation[0]
+
+
+def profile_closing() -> None:
+    """The profile is closing: everything delayed from now on belongs to the next one, and each part cleans up."""
+    _generation[0] += 1
+    for f in FEATURES:
+        if f.active and f.on_close:
+            try:
+                f.on_close()
+            except Exception:
+                log_error(f"close {f.key}")
 
 
 def start(features: list[Feature]) -> None:
