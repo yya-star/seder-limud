@@ -38,7 +38,7 @@ def add_source(c: dict) -> None:
 
     from ... import api
     from ...places import store
-    from ...questions.notetypes import ensure_qa_model
+    from ...core.notetypes import ensure_qa_model
 
     text = (c.get("place") or "").strip()
     hit = store.resolve(text) if text else None
@@ -126,7 +126,7 @@ def add_option(c: dict) -> None:
 def add_type(c: dict) -> None:
     tid = str(c.get("id") or "")
     if tid.startswith("new:"):
-        from ...questions.notetypes import addon_types
+        from ...core.notetypes import addon_types
 
         for key, _name, ensure in addon_types():
             if key == tid[4:]:

@@ -18,7 +18,7 @@ config.register({
     "backup_folder": "",
     "backup_keep": 10,
     "backup_include_media": True,
-    "backup_auto": "off",
+    "backup_auto": 'daily',
     "last_backup": "",
     "daily_copy": True,
     "daily_copy_folder": "",

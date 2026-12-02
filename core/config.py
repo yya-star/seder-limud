@@ -77,6 +77,12 @@ def _load() -> dict[str, Any]:
     return _cache
 
 
+def stored(key: str) -> Any:
+    """(2.0.54) A value as saved in the user's file – also an old key that is no longer a setting (None if absent)."""
+    value = _load().get(key)
+    return copy.deepcopy(value) if isinstance(value, (list, dict)) else value
+
+
 def cfg(key: str) -> Any:
     """The current value (a copy for lists and dicts, so callers can't change the cache)."""
     conf = _load()
@@ -188,8 +194,66 @@ def _m5_interface_layers(conf: dict[str, Any]) -> dict[str, Any]:
     return conf
 
 
+# (2.0.47) the one bar: the ids of the old lists → the ids of home/bar.py
+_TOPBAR_IDS = {"search": "spacer", "quick": "quick-list", "browse": "anki-browse", "menu": None}
+_STRIP_IDS = {"home": "dash", "add": "anki-add", "browse": "anki-browse", "stats": "anki-stats", "quick": "quick-window"}
+_PERSONAL_IDS = {"home": "dash", "add-question": "add", "quick-list": "quick-list", "quick-window": "quick-window",
+                 "browse": "anki-browse", "stats": "anki-stats", "new-deck": "new-deck", "group-personal": None}
+BAR_DEFAULT = ["study-all", "add", "add-mc", "new-deck", "exams", "study", "spacer", "look", "backup", "sync"]
+
+
+def _mapped(order: Any, ids: dict[str, Any]) -> list[str]:
+    out: list[str] = []
+    for k in order if isinstance(order, list) else []:
+        if not isinstance(k, str) or k.startswith("group-"):
+            continue
+        k = ids.get(k, k)
+        if k and (k in ("spacer", "separator") or k not in out):
+            out.append(k)
+    return out
+
+
+def migrate_strip_order(order: Any) -> list[str]:
+    """The old fixed menu's actions (command_strip_actions) as items of the one bar – for the editor's button."""
+    return _mapped(order if isinstance(order, list) else ["home", "study-all", "add", "browse", "exams", "stats",
+                                                          "sync", "settings"], _STRIP_IDS)
+
+
+def _m6_one_bar(conf: dict[str, Any]) -> dict[str, Any]:
+    # 2.0.47: one bar (home/bar.py) instead of the home screen's top row + the fixed menu (a Qt toolbar).
+    # The order comes from the top row (or from 2.0.44–45's personal_bar_actions); who had the fixed menu gets the
+    # bar on every screen, compact – what they saw. Nothing old is removed (the editor can load the fixed menu's order).
+    if "bar_items" in conf:
+        return conf
+    if isinstance(conf.get("personal_bar_actions"), list):
+        items = _mapped(conf["personal_bar_actions"], _PERSONAL_IDS)
+    elif isinstance(conf.get("topbar_buttons"), list):
+        items = _mapped(conf["topbar_buttons"], _TOPBAR_IDS)
+    else:
+        items = None
+    if items is not None:
+        conf["bar_items"] = items
+    strip = conf.get("command_strip")
+    fixed = conf.get("personal_bar_fixed")
+    if strip in ("icons", "compact") or fixed is True:
+        conf["bar_where"] = "all"
+        conf["bar_style"] = "compact"
+    if conf.get("personal_bar_style") in ("original", "compact"):
+        conf["bar_style"] = conf["personal_bar_style"]
+    return conf
+
+
+def _m7_density(conf: dict[str, Any]) -> dict[str, Any]:
+    # 2.0.48: "density" (no place to edit it for a long time) did what ui_style "compact" does. Who had it "compact"
+    # gets ui_style "compact" (if the windows' style was the default); the old key stays in the file, unread.
+    if conf.get("density") == "compact" and conf.get("ui_style", "elegant") == "elegant":
+        conf["ui_style"] = "compact"
+    return conf
+
+
 MIGRATIONS: list[Callable[[dict[str, Any]], dict[str, Any]]] = [_m0_initial, _m1_backup_auto, _m2_editor_in_home,
-                                                                _m3_one_anki_menu, _m4_backup_button, _m5_interface_layers]
+                                                                _m3_one_anki_menu, _m4_backup_button, _m5_interface_layers,
+                                                                _m6_one_bar, _m7_density]
 CONFIG_VERSION = len(MIGRATIONS)
 
 

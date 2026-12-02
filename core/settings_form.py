@@ -104,7 +104,7 @@ def adapt_controls(page: Any) -> None:
 
 def build(parent: Any, title_text: str, items: list, intro: str = "",
           on_save: Callable[[dict], Any] | None = None) -> Any:
-    from aqt.qt import (QCheckBox, QComboBox, QFormLayout, QGridLayout, QHBoxLayout, QLineEdit, QScrollArea, QSpinBox,
+    from aqt.qt import (QCheckBox, QComboBox, QFormLayout, QGridLayout, QHBoxLayout, QLineEdit, QSpinBox,
                         QVBoxLayout, QWidget)
 
     from .ui import button, label, note, title
@@ -224,9 +224,7 @@ def build(parent: Any, title_text: str, items: list, intro: str = "",
                 on_save(changed)
         return any(it.restart for it in items if isinstance(it, Field) and it.key in changed)
 
-    sa = QScrollArea(parent)
-    sa.setWidgetResizable(True)
-    sa.setWidget(page)
-    sa.save = save  # type: ignore[attr-defined]
-    sa.widgets = widgets  # type: ignore[attr-defined]
-    return sa
+    from .ui import scrolled
+
+    page.save = save  # type: ignore[attr-defined]
+    return scrolled(parent, page, widgets=widgets)

@@ -28,6 +28,7 @@ class Feature:
     on_profile: Callable[[], None] | None = None  # every time a profile opens
     on_close: Callable[[], None] | None = None  # (2.0.37) when the profile closes: its windows, timers, flags
     description: str = ""  # one line for the settings window
+    on_by_default: bool = True  # (2.0.55) the part's switch when nothing was saved
     status: str = field(default="", init=False)  # "on" / "off" / "failed"
 
     @property
@@ -58,7 +59,7 @@ def start(features: list[Feature]) -> None:
     for f in features:
         FEATURES.append(f)
         if f.setting:
-            config.register({f.setting: True})
+            config.register({f.setting: f.on_by_default})
             if not config.cfg(f.setting):
                 f.status = "off"
                 continue

@@ -13,7 +13,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any, Iterable
 
-from . import hebcal as H
+from ..core import hebcal as H
 
 DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]
 DAY_PY = [6, 0, 1, 2, 3, 4, 5]  # python weekday() of each name above (Monday = 0)

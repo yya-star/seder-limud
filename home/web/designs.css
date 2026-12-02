@@ -2,9 +2,9 @@
 #sl2:is(.style-workspace,.style-dashboard,.style-library,.style-focus) .design-home { flex: none; white-space: nowrap; }
 #sl2:is(.style-workspace,.style-dashboard,.style-library,.style-focus) button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Workspace: dense horizontal tools, broad working surface, list-like actions. */
-#sl2.style-workspace > header.top { gap: 4px; padding: 6px 9px; }
-#sl2.style-workspace > header.top button { border-radius: 4px; padding: 5px 9px; font-size: 13px; min-height: 30px; }
-#sl2.style-workspace > header.top .icon { width: auto; }
+#sl2.style-workspace > header.top:not([data-bar-style]) { gap: 4px; padding: 6px 9px; }
+#sl2.style-workspace > header.top:not([data-bar-style]) button { border-radius: 4px; padding: 5px 9px; font-size: 13px; min-height: 30px; }
+#sl2.style-workspace > header.top:not([data-bar-style]) .icon { width: auto; }
 #sl2.style-workspace .side { gap: 5px; padding: 8px; border-radius: 0; }
 #sl2.style-workspace .side .row { min-height: 25px; }
 #sl2.style-workspace main { padding: 16px 20px 32px; }
@@ -29,8 +29,8 @@
 #sl2.style-dashboard .dash .card { border-radius: 16px; padding: 18px; }
 #sl2.style-dashboard .dash .line { padding-block: 6px; border-bottom: 1px solid var(--line); }
 /* Library: shelf tiles, meaningful icons, comfortable text. */
-#sl2.style-library > header.top { gap: 5px; padding: 8px 12px; }
-#sl2.style-library > header.top button { border-radius: 999px; }
+#sl2.style-library > header.top:not([data-bar-style]) { gap: 5px; padding: 8px 12px; }
+#sl2.style-library > header.top:not([data-bar-style]) button { border-radius: 999px; }
 #sl2.style-library .library-page { max-width: 1320px; gap: 12px; }
 #sl2 .library-heading { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 #sl2.style-library .library-page nav { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
@@ -41,8 +41,8 @@
 #sl2.style-library .shelf small { color: var(--muted); }
 #sl2.style-library .side .row { min-height: 30px; }
 /* Focus: one main action, progress, quiet secondary controls. The normal tree remains accessible. */
-#sl2.style-focus > header.top { gap: 4px; padding: 6px 10px; }
-#sl2.style-focus > header.top :is(.ghost,.icon,.small) { background: transparent; border-color: transparent; box-shadow: none; }
+#sl2.style-focus > header.top:not([data-bar-style]) { gap: 4px; padding: 6px 10px; }
+#sl2.style-focus > header.top:not([data-bar-style]) :is(.ghost,.icon,.small) { background: transparent; border-color: transparent; box-shadow: none; }
 #sl2.style-focus .side { gap: 7px; }
 #sl2.style-focus .focus-home { max-width: 680px; min-height: min(560px,75vh); align-items: center; justify-content: center; text-align: center; padding: clamp(18px,4vw,50px) 16px; gap: 15px; }
 #sl2.style-focus .focus-home h1 { font-size: clamp(28px,5vw,46px); }
@@ -89,7 +89,12 @@
 #sl2 .lib-search input { border: 0; outline: 0; background: transparent; color: inherit; font: inherit; flex: 1; min-width: 0; }
 #sl2 .lib-search:focus-within { border-color: var(--accent); }
 #sl2 .lib-path { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 10px; }
+#sl2 .deck-path { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; color: var(--muted); }
 #sl2 .lib-level { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 4px; font-size: 18px; }
+/* (2.0.53) the deck's actions apart from the decks under it */
+#sl2 .lib-level { padding: 10px 12px; background: var(--soft); border-radius: 10px; }
+#sl2 .lib-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
+#sl2 .lib-sub { font-size: 15px; color: var(--muted); margin: 16px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 #sl2 .library-page.searching > :not(.library-heading):not(.lib-search):not(#sl2-lresults) { display: none; }
 #sl2 #sl2-lresults { margin-top: 12px; }
 #sl2 .shelf.book .ic { color: var(--gold); }

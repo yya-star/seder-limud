@@ -175,33 +175,32 @@ def sync(c: dict) -> None:
 
 @command("menu")
 def main_menu(c: dict) -> None:
-    from aqt.qt import QCursor
+    """(2.0.47) "עוד" at the end of the bar: what didn't fit, what isn't in the bar, the tour, the settings."""
+    from .. import bar
 
-    from ...core.settings import open_settings
-    from .. import set_classic_once
-
-    main = mw()
-    m = styled_menu(main)
-    m.addAction("ייבוא קובץ…", main.onImport)
-    m.addAction("דפדפן", main.onBrowse)
-    m.addAction("סטטיסטיקה", main.onStats)
-    m.addSeparator()
-    from ...core import features
-
-    if features.is_active("exams"):
-        m.addAction("מרכז המבחנים", lambda: dispatch_page({"a": "exams", "new": 1, "focus": "center"}))
-    m.addAction("הוספה מהירה מרשימה…", lambda: dispatch_page({"a": "quick"}))
-    m.addSeparator()
-    m.addAction("סיור קצר בדף הבית", lambda: dispatch_page({"a": "tour"}))
-    m.addAction("רשימת החפיסות הקלאסית של אנקי", set_classic_once)
-    m.addAction("הגדרות התוסף…", lambda: open_settings())
-    m.exec(QCursor.pos())
+    hidden = c.get("hidden") or ""
+    bar.more_menu([k for k in str(hidden).split("\n") if k])  # (2.0.52: newline – menu ids may hold commas)
 
 
-def dispatch_page(cmd: dict) -> None:
-    from ..bridge import dispatch
+@command("bar-run")
+def bar_run(c: dict) -> None:
+    from .. import bar
 
-    dispatch(cmd)
+    bar.run(str(c.get("id", "")))
+
+
+@command("bar-menus")
+def bar_menus(c: dict) -> None:
+    from .. import anki_menus
+
+    anki_menus.popup()
+
+
+@command("bar-group")
+def bar_group(c: dict) -> None:
+    from .. import bar
+
+    bar.group_menu(str(c.get("id", "")))
 
 
 # ---------------------------------------------------------------- Anki's own buttons (the "אנקי" page)
@@ -224,7 +223,7 @@ def anki_decks(c: dict) -> None:
 
 @command("anki-add")
 def anki_add(c: dict) -> None:
-    mw().onAddCard()
+    actions.open_anki_add(state.get("current_deck"))  # (2.0.47) in the deck chosen in the tree
 
 
 @command("anki-browse")

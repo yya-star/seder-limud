@@ -16,7 +16,7 @@ from typing import Any, Callable
 
 from . import config, features
 from .errors import log_error
-from .ui import button, fit_to_screen, label, note, style_dialog, title
+from .ui import button, label, note, scrolled, style_dialog, title
 
 _tabs: list[tuple[int, str, Callable[[Any], Any]]] = []
 _STATUS = {"on": "פעיל", "off": "כבוי", "failed": "נכשל בהפעלה – ראו יומן התקלות", "": ""}
@@ -36,7 +36,7 @@ def add_fields(name: str, items: list, intro: str = "", order: int = 50, on_save
 
 
 def _parts_tab(parent: Any) -> Any:
-    from aqt.qt import QCheckBox, QFrame, QScrollArea, QVBoxLayout, QWidget
+    from aqt.qt import QCheckBox, QFrame, QVBoxLayout, QWidget
 
     page = QWidget(parent)
     v = QVBoxLayout(page)
@@ -72,12 +72,7 @@ def _parts_tab(parent: Any) -> Any:
         return bool(changed)
 
     page.save = save  # type: ignore[attr-defined]
-    sa = QScrollArea(parent)
-    sa.setWidgetResizable(True)
-    sa.setWidget(page)
-    sa.save = save  # type: ignore[attr-defined]
-    sa.page = page  # type: ignore[attr-defined]
-    return sa
+    return scrolled(parent, page)
 
 
 def _fit_page(page: Any, parent: Any) -> Any:
@@ -89,13 +84,7 @@ def _fit_page(page: Any, parent: Any) -> Any:
         adapt_controls(page.widget())
         return page
     adapt_controls(page)
-    scroller = QScrollArea(parent)
-    scroller.setWidgetResizable(True)
-    scroller.setWidget(page)
-    scroller.page = page
-    if hasattr(page, "save"):
-        scroller.save = page.save
-    return scroller
+    return scrolled(parent, page)
 
 
 def open_settings(tab: str = "") -> Any:
@@ -105,7 +94,8 @@ def open_settings(tab: str = "") -> Any:
     d = QDialog(mw)
     narrow = bool(config.cfg("fit_narrow_ui"))
     style_dialog(d, "הגדרות – סדר לימוד", min_width=460 if narrow else 700, fit=not narrow)
-    d.resize(980, 680)
+    if not narrow:
+        d.resize(980, 680)
     lay = QVBoxLayout(d)
     tabs = QTabWidget(d)
     tabs.tabBar().hide()
@@ -115,9 +105,14 @@ def open_settings(tab: str = "") -> Any:
     navigation = QListWidget(d)
     navigation.setAccessibleName("נושאי ההגדרות")
     navigation.setFixedWidth(156)
+    if narrow:  # (2.0.47) long topic names wrap; no sideways scrolling in the list
+        from aqt.qt import Qt
+
+        navigation.setWordWrap(True)
+        navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     pages: list = []
-    if tab == "כללי ודף הבית":
-        tab = "דף הבית"
+    # old names of tabs still open them
+    tab = {"כללי ודף הבית": "דף הבית", "מראה": "מראה › כללי", "מסך הלימוד": "לימוד"}.get(tab, tab)
     for _order, name, build in sorted(_tabs, key=lambda t: t[0]):
         try:
             page = build(d)
@@ -162,23 +157,52 @@ def open_settings(tab: str = "") -> Any:
     d.tabs = tabs  # type: ignore[attr-defined]
     d.pages = pages  # type: ignore[attr-defined]
     if narrow:
-        fit_to_screen(d, scroll=False)
+        _fit_settings(d, navigation, [w for _n, w in pages])
     d.show()
+    if narrow:
+        # (2.0.47) once more when shown: the real screen and the frame (title bar) are known only then
+        from aqt.qt import QTimer
+
+        QTimer.singleShot(0, lambda: _fit_settings(d, navigation, [w for _n, w in pages], shown=True))
     return d
 
 
-def _shortcuts_page(parent: Any) -> Any:
-    from aqt.qt import QScrollArea
+def _fit_settings(d: Any, navigation: Any, pages: list, shown: bool = False) -> None:
+    """(2.0.47) The settings window: as wide as its pages need (not more), never larger than the screen, and inside
+    it. Its size can never grow past the screen (a maximum is kept); the pages scroll instead."""
+    from .ui import available_screen
 
+    try:
+        av = available_screen(d)
+        max_w, max_h = int(av.width() * 0.96), int(av.height() * 0.92)
+        if shown:  # the frame (title bar, borders) is part of what must fit
+            extra_w = max(0, d.frameGeometry().width() - d.width())
+            extra_h = max(0, d.frameGeometry().height() - d.height())
+            max_w, max_h = max_w - extra_w, max_h - extra_h
+        need = 0
+        for w in pages:
+            inner = w.widget() if hasattr(w, "widget") and w.widget() is not None else w
+            need = max(need, inner.sizeHint().width())
+        want_w = navigation.width() + 40 + max(520, min(need + 24, 760))
+        want_h = 700
+        d.setMinimumSize(min(460, max_w), min(360, max_h))
+        d.setMaximumSize(max(max_w, 300), max(max_h, 300))
+        d.resize(min(want_w, max_w) if not shown else min(d.width(), max_w),
+                 min(want_h, max_h) if not shown else min(d.height(), max_h))
+        if shown:
+            g = d.frameGeometry()
+            x = min(max(g.x(), av.x()), av.x() + av.width() - g.width())
+            y = min(max(g.y(), av.y()), av.y() + av.height() - g.height())
+            if (x, y) != (g.x(), g.y()):
+                d.move(max(av.x(), x), max(av.y(), y))
+    except Exception:
+        log_error("settings: fit the screen")
+
+
+def _shortcuts_page(parent: Any) -> Any:
     from .shortcuts import ShortcutsPage
 
-    page = ShortcutsPage(parent)
-    sa = QScrollArea(parent)
-    sa.setWidgetResizable(True)
-    sa.setWidget(page)
-    sa.save = page.save  # type: ignore[attr-defined]
-    sa.page = page  # type: ignore[attr-defined]
-    return sa
+    return scrolled(parent, ShortcutsPage(parent))
 
 
 def install() -> None:

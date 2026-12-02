@@ -15,7 +15,7 @@
   info     the line above the card, "why is this question here"
   clean    the clean mode
   mc       multiple-choice questions: the suggestion and the automatic rating
-  settings_tab   the "מסך הלימוד" tab in the settings window
+  settings_tab   the tabs "לימוד" and "מראה › מסך הלימוד" in the settings window
   web/     review.css + review.js (the card), bottom.css + bottom.js (the buttons)
 """
 
@@ -33,8 +33,8 @@ from ..core.qt import mw as _mw
 
 config.register({
     "review_style": True,
-    "review_layout": "default",
-    "review_badge": True,
+    "review_layout": 'workspace',
+    "review_badge": False,
     "inline_edit": False,  # 2.0.21: off by default (another editing add-on, e.g. Edit Field During Review, does more)
     "inline_edit_trigger": "click",
     "arrow_rating": True,
@@ -66,10 +66,7 @@ _panels = {"fields": False}  # F2 (every field) – the decks panel is remembere
 _disabled: list[Any] = []
 
 
-def _url(path: str) -> str:
-    from ..core.config import ADDON_MODULE
-
-    return f"/_addons/{_mw().addonManager.addonFromModule(ADDON_MODULE)}/{path}"
+from ..core.qt import addon_url as _url  # noqa: E402
 
 
 # ---------------------------------------------------------------- the page and the card
@@ -82,6 +79,9 @@ def _on_content(web_content: Any, context: Any) -> None:
         web_content.css.append(_url("review/web/review.css"))
         web_content.css.append(_url("review/web/appearance.css"))
         web_content.js.append(_url("review/web/review.js"))
+        from ..theme.palettes import style
+
+        web_content.head += style("review")  # (2.0.51) the looks written in theme/palettes.py
     elif isinstance(context, ReviewerBottomBar):  # the big buttons only with review_style (bottom.js)
         web_content.css.append(_url("review/web/bottom.css"))
         web_content.css.append(_url("review/web/appearance-bottom.css"))
@@ -125,17 +125,40 @@ def _on_card(text: str, card: Any, kind: str) -> str:
         cls.append("scroll")
     if cfg("card_align") in ("right", "original"):
         cls.append("al-" + cfg("card_align"))
-    style = ""
+    css_vars = []
     fs = int(cfg("reviewer_font_size") or 0)
     if 10 <= fs <= 80:
-        style = f' style="--slr-fs:{fs}px"'
-    return f'{top}<div id="slr" class="{" ".join(cls)}"{style}>{text}</div>'
+        css_vars.append(f"--slr-fs:{fs}px")
+    own = ""
+    if cfg("review_style"):  # (2.0.51) own colours ("מראה › צבעים") on the study screen too
+        own = _own_colours(css_vars)
+    style = f' style="{";".join(css_vars)}"' if css_vars else ""
+    return f'{own}{top}<div id="slr" class="{" ".join(cls)}"{style}>{text}</div>'
+
+
+_CARD_SLOTS = ("bg", "paper", "line", "text", "muted", "accent")  # the variables of review.css
+
+
+def _own_colours(css_vars: list) -> str:
+    """The look's own colours as the card's variables; the screen's background as a style (body is outside #slr)."""
+    try:
+        from ..theme.looks import look_class
+        from ..theme.palette import overrides
+
+        own = {k: v for k, v in overrides(look_class()).items() if k in _CARD_SLOTS}
+    except Exception:
+        log_error("review: own colours")
+        return ""
+    css_vars.extend(f"--{k}:{v}" for k, v in own.items())
+    if "bg" in own:
+        return f'<style>html body:has(#slr[id]) {{ background: {own["bg"]} !important; }}</style>'  # (beats body:has(#slr.<look>))
+    return ""
 
 
 def _hidden_fields(card: Any) -> set[int]:
     """Fields the template keeps out of sight and shows its own way (the options of a
     multiple-choice question): they are not wrapped for editing."""
-    from ..questions import notetypes as nt
+    from ..core import notetypes as nt
 
     model = card.note_type()
     if model["name"] != nt.MC_NAME:
@@ -349,7 +372,9 @@ def _setup() -> None:
 
     from . import settings_tab
 
-    settings.add_tab("מסך הלימוד", settings_tab.build, order=40)
+    # (2.0.48) what it does, and how it looks (with the other "מראה" tabs)
+    settings.add_tab("לימוד", settings_tab.build, order=40)
+    settings.add_tab("מראה › מסך הלימוד", settings_tab.build_look, order=63)
     menu.add("study", "❓  למה השאלה הזו כאן? (בזמן לימוד)", show_why)
     menu.add("study", "◯  ממשק נקי / רגיל (בזמן לימוד)", clean.toggle)
     menu.add("study", "☰  חלונית החפיסות (בזמן לימוד)", toggle_decks)
@@ -366,6 +391,6 @@ def _setup() -> None:
 
 
 FEATURE = Feature(
-    key="review", title="מסך הלימוד", setting="review_enabled", setup=_setup,
+    key="review", title="מסך הלימוד", setting="review_enabled", on_by_default=False, setup=_setup,  # (off: 2.0.55)
     description="הכרטיס כדף במראה שבחרת, כפתורי תשובה גדולים, שורת מידע (איזו חזרה, מקום, התקדמות), עריכה ישירה "
                 "בכרטיס, דירוג בחיצים, ממשק נקי, דירוג אוטומטי ברב ברירה, ו\"למה השאלה כאן?\" (W). כשכבוי: מסך הלימוד הרגיל של אנקי.")

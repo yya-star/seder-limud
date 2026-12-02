@@ -55,7 +55,7 @@ def html_to_paras(html: str) -> list[str]:
 
 def card_item(card: Any) -> Item:
     """The question, the options (multiple choice) and the answer of a card, as lines."""
-    from ..questions import notetypes as nt
+    from ..core import notetypes as nt
 
     note = card.note()
     name = note.note_type()["name"]

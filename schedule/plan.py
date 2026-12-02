@@ -129,7 +129,7 @@ def plan_line(did: int) -> str:
     target = target_of(did)
     if target is None:
         return ""
-    from .hebcal import hebrew_text
+    from ..core.hebcal import hebrew_text
 
     per, left, days = per_day_for(did, target)
     when = hebrew_text(target)
@@ -141,7 +141,7 @@ def plan_line(did: int) -> str:
 def open_plan(parent: Any = None, did: int | None = None) -> None:
     from aqt.utils import tooltip
 
-    from .dates_ui import DateGoalDialog, pick_deck
+    from ..core.dates_ui import DateGoalDialog, pick_deck
 
     mw = _mw()
     if did is None:

@@ -25,7 +25,7 @@ def _prep(text: str) -> str:
 
 
 def is_mc(card: Any) -> bool:
-    from ..questions.notetypes import MC_NAME
+    from ..core.notetypes import MC_NAME
 
     try:
         return card.note_type()["name"] == MC_NAME
@@ -53,7 +53,7 @@ def answer(card: Any) -> str:
 
 def mc_options(card: Any, rng: random.Random | None = None) -> tuple[str, list[tuple[int, str]]]:
     """(the question's HTML, [(option index – 0 is the correct one, option HTML)] shuffled)."""
-    from ..questions import notetypes as nt
+    from ..core import notetypes as nt
 
     note = card.note()
     opts = [(0, note[nt.F_CORRECT])] + [(i, note[f]) for i, f in enumerate(nt.F_WRONG, start=1)
@@ -64,7 +64,7 @@ def mc_options(card: Any, rng: random.Random | None = None) -> tuple[str, list[t
 
 def mc_extra(card: Any) -> str:
     """The explanation and the source, for after the choice."""
-    from ..questions import notetypes as nt
+    from ..core import notetypes as nt
 
     note = card.note()
     out = ""
@@ -77,7 +77,7 @@ def mc_extra(card: Any) -> str:
 
 def short_question(card: Any, n: int = 140) -> str:
     if is_mc(card):
-        from ..questions.notetypes import F_Q
+        from ..core.notetypes import F_Q
 
         q = plain(card.note()[F_Q])
     else:
@@ -87,7 +87,7 @@ def short_question(card: Any, n: int = 140) -> str:
 
 def short_answer(card: Any, n: int = 180) -> str:
     if is_mc(card):
-        from ..questions.notetypes import F_CORRECT
+        from ..core.notetypes import F_CORRECT
 
         a = plain(card.note()[F_CORRECT])
     else:

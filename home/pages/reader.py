@@ -18,7 +18,7 @@ _CLOZE = re.compile(r"\{\{c\d+::(.*?)(?:::(.*?))?\}\}", re.S)
 def sides(note: Any) -> tuple[str, str]:
     """(question HTML, answer HTML) of a note, safe to show: the first field and the others; multiple choice –
     the correct option (and the explanation / source); a cloze – the gaps hidden, then shown."""
-    from ...questions import notetypes as nt
+    from ...core import notetypes as nt
 
     model = note.note_type()
     names = [f["name"] for f in model["flds"]]
@@ -43,12 +43,10 @@ def ordered(book: str, key: str) -> list[tuple[int, str]]:
     from ...places import store, tags
 
     lib = store.library()
-    col = data._col()
     cids = store.sort_by_order(book, key, store.cids_for_place(book, key))
     if not cids:
         return []
-    rows = {cid: (nid, t) for cid, nid, t in col.db.all(
-        f"select c.id, n.id, n.tags from cards c join notes n on n.id = c.nid where c.id in ({','.join(map(str, cids))})")}
+    rows = data.notes_of_cards(cids)
     inside = lib.keys_under(book, key.split("..")[0]) if key and ".." not in key else None
     out: list[tuple[tuple, int, str]] = []
     seen: set[int] = set()

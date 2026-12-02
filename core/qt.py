@@ -43,6 +43,13 @@ def later(ms: int, fn: Callable[[], Any], where: str = "") -> None:
     QTimer.singleShot(int(ms), run)
 
 
+def addon_url(path: str) -> str:
+    """The address of one of the add-on's own files (web/…) for a page: /_addons/<folder>/<path>."""
+    from .config import ADDON_MODULE
+
+    return f"/_addons/{mw().addonManager.addonFromModule(ADDON_MODULE)}/{path}"
+
+
 def mw() -> Any:
     """Anki's main window (imported when called: at the add-on's import it doesn't exist yet). The parts use it as
     `from ..core.qt import mw as _mw`."""

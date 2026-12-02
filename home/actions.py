@@ -96,8 +96,7 @@ def new_by_deck(tree: Any) -> list[int]:
                 break
             used += take(ch, name, budget - used)
         if used < budget:
-            got = col.db.list("select id from cards where did = ? and queue = 0 order by due, ord limit ?",
-                              node.deck_id, budget - used)
+            got = data.new_cards_in_deck(node.deck_id, budget - used)
             out.extend(got)
             used += len(got)
         return used
@@ -203,8 +202,7 @@ def reorganize_place_decks() -> tuple[int, int]:
     from ..places import store, tags
 
     col = _mw().col
-    rows = col.db.all("select c.id, c.did, n.tags from cards c join notes n on n.id = c.nid where n.tags like ? and c.odid = 0",
-                      f"%{tags.PREFIX}%")
+    rows = data.cards_with_tag_part(tags.PREFIX)
     names = {d.id: d.name for d in col.decks.all_names_and_ids()}
     lib = store.library()
     moves: dict[str, list[int]] = {}

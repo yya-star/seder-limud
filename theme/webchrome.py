@@ -6,12 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 
-def _url(path: str) -> str:
-    from aqt import mw
-
-    from ..core.config import ADDON_MODULE
-
-    return f"/_addons/{mw.addonManager.addonFromModule(ADDON_MODULE)}/{path}"
+from ..core.qt import addon_url as _url  # noqa: E402
 
 
 def on_content(web_content: Any, context: Any) -> None:
@@ -34,4 +29,7 @@ def on_content(web_content: Any, context: Any) -> None:
     if not (features.is_active("home") or features.is_active("review")):
         return  # the add-on's screens are off: leave Anki's bars as they are
     web_content.css.append(_url("theme/web/chrome.css"))
+    from .palettes import style
+
+    web_content.head += style("chrome")  # (2.0.51) the looks written in theme/palettes.py
     web_content.head += f"<script>document.documentElement.dataset.slLook={look_class()!r};</script>"

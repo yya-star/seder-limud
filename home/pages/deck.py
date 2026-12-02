@@ -41,6 +41,9 @@ def deck_page(did: int) -> str:
                             "שאלות אקראיות מהחפיסה, בלי טופס – לא משנה את לוח החזרות", id=did)]
     tiles += [_tile("browse-deck", "search", "כל השאלות בדפדפן", id=did),
               _tile("new-subdeck", "plus", "תת-חפיסה", id=did)]
+    if not d["filtered"] and features.is_active("places"):  # (2.0.52) also here, not only in ⋯
+        tiles.append(_tile("deck-assign", "place", "שיוך למקום בעץ",
+                           "שיוך השאלות של החפיסה למקום בעץ הספרים – לפי שדה או לפי שם החפיסה", id=did))
     if not d["filtered"] and features.is_active("data"):
         tiles.append(_tile("deck-export", "download", "ייצוא ל-Word / PDF", id=did))
     forecast = (_stat(d["tomorrow"], "מחר", "soft") + _stat(d["week"], "השבוע", "soft")
@@ -66,9 +69,16 @@ def deck_page(did: int) -> str:
                 f'placeholder="חיפוש בשאלות של החפיסה…" aria-label="חיפוש בשאלות"></label>'
                 f'<button class="small" data-act="add" {_attrs(deck=did)}>{icon("plus")} שאלה חדשה</button></div>'
                 f'<div id="sl2-work">{deck_workspace(did, mode)}</div></section>')
+    # (2.0.53) the path: each deck above is a button back to it – in the library, to its level of shelves
+    lib = cfg("start_view") == "library"
+    steps = (['<button class="small" data-act="library">כל החפיסות</button>'] if lib else []) + [
+        f'<button class="small" data-act="{"library" if lib else "deck"}" {_attrs(id=pid)}>{E(pname)}</button>'
+        for pname, pid in d.get("path", []) if pid]
+    crumbs = (f'<nav class="crumbs deck-path" aria-label="הדרך לחפיסה">{" ‹ ".join(steps)}</nav>' if steps
+              else f'<div class="crumbs">{E(d["crumbs"])}</div>')
     return f"""
 <div class="page deckpage">
- <div class="crumbs">{E(d["crumbs"])}</div>
+ {crumbs}
  <div class="titlerow"><h1>{E(d["name"])}</h1><span class="grow"></span>{small}{pin}
   <button class="small" data-act="deck-menu" {_attrs(id=did)} aria-label="עוד">⋯</button></div>
  {(main + lines + tiles_html + stats) if cfg("deck_page_buttons_top") else (lines + stats + main + tiles_html)}

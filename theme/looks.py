@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-LOOKS = ("quiet", "borsod", "parchment", "dark", "olive", "bordeaux", "slate", "sky")
+from .palettes import LOOKS as _NEW  # (2.0.51) looks written in one place – theme/palettes.py
+
+LOOKS = ("quiet", "borsod", "parchment", "dark", "olive", "bordeaux", "slate", "sky", *_NEW)
 
 
 def look_class() -> str:
@@ -19,11 +21,12 @@ def look_class() -> str:
 # the Qt windows' colours for each look: (theme_preset, color_mode)
 QT = {"quiet": ("navy_gold", "auto"), "borsod": ("bor_sod", "auto"), "parchment": ("parchment", "auto"),
       "dark": ("navy_gold", "dark"), "olive": ("olive", "auto"), "bordeaux": ("bordeaux", "auto"),
-      "slate": ("slate", "auto"), "sky": ("sky", "auto")}
+      "slate": ("slate", "auto"), "sky": ("sky", "auto"), **{k: (k, "auto") for k in _NEW}}
 NAMES = [("quiet", "שקט", "כחול וזהב, נקי ושקט"), ("borsod", "בור סוד", "קלף וזהב על כחול עמוק"),
          ("parchment", "קלף", "חם ובהיר, כמו דף של ספר"), ("dark", "כהה", "לעבודה בלילה"),
          ("olive", "זית", "ירוק זית וזהב על שמנת"), ("bordeaux", "בורדו", "אדום יין וזהב, חם"),
-         ("slate", "צפחה", "אפור-כחול שקט ומודרני"), ("sky", "תכלת", "בהיר ואוורירי")]
+         ("slate", "צפחה", "אפור-כחול שקט ומודרני"), ("sky", "תכלת", "בהיר ואוורירי"),
+         *[(k, p["name"], p["desc"]) for k, p in _NEW.items()]]
 
 
 def apply_look(look: str) -> None:
@@ -33,9 +36,22 @@ def apply_look(look: str) -> None:
 
     if look not in LOOKS:
         return
-    preset, mode = QT[look]
-    set_many({"home_look": look, "theme_preset": preset, "color_mode": mode})
+    preset, _mode = QT[look]
+    set_many({"home_look": look, "theme_preset": preset, "color_mode": mode_after(look)})
     redraw()
+
+
+def mode_after(look: str) -> str:
+    """(2.0.48) light / dark after choosing this look: the user's own choice stays – only the dark look turns it dark,
+    and leaving the dark look undoes only that ("always light", "by the hour" or "like Anki" are kept)."""
+    from ..core.config import cfg
+
+    current = cfg("color_mode")
+    if look == "dark":
+        return "dark"
+    if current == "dark" and look_class() == "dark":
+        return QT[look][1]
+    return current
 
 
 def redraw() -> None:

@@ -179,7 +179,7 @@ def exam_line(did: int) -> str:
     date = exam_date(did)
     if not date:
         return ""
-    from .hebcal import hebrew_text
+    from ..core.hebcal import hebrew_text
 
     left = days_left(date)
     when = "היום" if left == 0 else ("מחר" if left == 1 else f"עוד {left} ימים")
@@ -190,7 +190,7 @@ def exam_line(did: int) -> str:
 
 
 def dialog_class() -> Any:
-    from .dates_ui import DateGoalDialog
+    from ..core.dates_ui import DateGoalDialog
 
     class ExamDateDialog(DateGoalDialog):
         def __init__(self, parent: Any, did: int) -> None:
@@ -250,7 +250,7 @@ def dialog_class() -> Any:
 
 def open_exam_date(parent: Any = None, did: int | None = None) -> Any:
     """The window for a deck; without a deck, first ask which one."""
-    from .dates_ui import pick_deck
+    from ..core.dates_ui import pick_deck
 
     parent = parent or _mw()
     did = did or pick_deck(parent, "מבחן בתאריך – על איזו חפיסה?")

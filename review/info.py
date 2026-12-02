@@ -50,7 +50,7 @@ def fix_spacing(text: str) -> str:
 def why_lines(card: Any) -> list[str]:
     """Plain sentences about a question in review. Reads only – nothing changes."""
     from ..core.day import today
-    from ..schedule.hebcal import hebrew_text
+    from ..core.hebcal import hebrew_text
 
     col = _mw().col
     st = col.card_stats_data(card.id)

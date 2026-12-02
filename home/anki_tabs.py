@@ -10,11 +10,10 @@ from typing import Any
 from ..core.errors import log_error
 
 MENU_TITLE = "אנקי"
-# the names in the menu (the long ones are on the "אנקי" page: toolbar.BUTTONS)
-SHORT = {"anki-decks": "רשימת החפיסות הקלאסית", "anki-add": "הוספה (החלון של אנקי)", "anki-browse": "דפדוף",
-         "anki-stats": "סטטיסטיקה", "sync": "סינכרון", "anki-shared": "קבלת חפיסות משותפות",
-         "anki-create": "יצירת חפיסה", "anki-import": "ייבוא קובץ", "anki-export": "ייצוא", "anki-prefs": "העדפות אנקי"}
-ALL = list(SHORT)
+# (2.0.54) the buttons, their names and what they do: home/bar.py (ACTIONS, ANKI_KEYS) – one list for the bar, this menu
+# and the page "אנקי"
+from .bar import ANKI_KEYS as ALL  # noqa: E402
+
 DEFAULT = ALL
 # where a separator goes in the menu: before the first of the bottom bar's buttons, and before the preferences
 _SEP_BEFORE = {"anki-shared", "anki-prefs"}
@@ -24,9 +23,9 @@ _menu: list[Any] = []
 
 
 def choices() -> list[tuple[str, str]]:
-    from .toolbar import BUTTONS
+    from .bar import ACTIONS
 
-    return [(cmd, SHORT.get(cmd, text)) for cmd, text, _ic, _tip in BUTTONS]
+    return [(k, ACTIONS[k].title) for k in ALL]
 
 
 def build() -> None:
@@ -36,7 +35,7 @@ def build() -> None:
 
     from ..core.config import cfg
     from . import go_home_dash as go_home  # ⌂: the overview (home_opens_dash)
-    from .bridge import dispatch
+    from .bar import run
 
     try:
         bar = mw.form.menubar
@@ -64,7 +63,7 @@ def build() -> None:
             if added and cmd in _SEP_BEFORE:
                 menu.addSeparator()
             act = menu.addAction(names[cmd])
-            qconnect(act.triggered, lambda _c=False, c=cmd: dispatch({"a": c}))
+            qconnect(act.triggered, lambda _c=False, c=cmd: run(c))
             added = True
         items = [home]
         if added:

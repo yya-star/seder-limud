@@ -451,7 +451,7 @@ class PlaceExamDialog(QDialog):
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         from ..core.day import today
-        from ..schedule.dates_ui import HebDateEdit
+        from ..core.dates_ui import HebDateEdit
 
         style_dialog(self, "מבחן על טווח בספר", min_width=560)
         lay = QVBoxLayout(self)
@@ -530,7 +530,7 @@ class PlaceExamDialog(QDialog):
                           + (f" · בערך {-(-n // max(1, days))} ביום" if n else ""))
 
     def fill_list(self) -> None:
-        from ..schedule.hebcal import hebrew_text
+        from ..core.hebcal import hebrew_text
 
         self.list.clear()
         for e in exams.exams():
@@ -566,7 +566,7 @@ class PauseDialog(QDialog):
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         from ..core.day import today
-        from ..schedule.dates_ui import HebDateEdit
+        from ..core.dates_ui import HebDateEdit
 
         style_dialog(self, "השהיית ספר", min_width=520)
         lay = QVBoxLayout(self)
@@ -598,7 +598,7 @@ class PauseDialog(QDialog):
         self.fill()
 
     def fill(self) -> None:
-        from ..schedule.hebcal import hebrew_text
+        from ..core.hebcal import hebrew_text
 
         self.list.clear()
         for p in pause.pauses():
@@ -612,7 +612,7 @@ class PauseDialog(QDialog):
 
     def do_pause(self) -> None:
         from ..core.day import today
-        from ..schedule.hebcal import hebrew_text
+        from ..core.hebcal import hebrew_text
 
         until = self.until.date()
         if until <= today():

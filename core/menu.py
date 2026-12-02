@@ -135,7 +135,3 @@ def labels() -> list[str]:
     return out
 
 
-def sections_for_toolbar():
-    """Read-only snapshot of registered groups for the persistent toolbar."""
-    return [(title, tuple(item for section in sections for item in _items[section]))
-            for title, sections in MENUS if any(_items[section] for section in sections)]

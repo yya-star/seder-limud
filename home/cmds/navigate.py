@@ -154,19 +154,15 @@ def palette(c: dict) -> None:
     import json
 
     from ...core.config import cfg
-    from ...core.features import is_active
     from .. import data
 
     if not cfg("command_palette"):
         return
-    items = [{"a": "study-all", "t": "לימוד יומי", "k": "פעולה"}, {"a": "add", "t": "שאלה חדשה", "k": "פעולה"},
-             {"a": "dash", "t": "דף הבית – הסקירה", "k": "פעולה", "detail": "1"},
-             {"a": "library", "t": "ספרייה", "k": "פעולה"}, {"a": "anki-browse", "t": "הדפדפן של אנקי", "k": "פעולה"},
-             {"a": "settings", "t": "הגדרות התוסף", "k": "פעולה"}, {"a": "sync", "t": "סנכרון", "k": "פעולה"}]
-    if is_active("exams"):
-        items += [{"a": "exams", "t": "מבחן ותרגול", "k": "פעולה"}, {"a": "study", "t": "לימוד מותאם", "k": "פעולה"}]
-    if is_active("data"):
-        items.append({"a": "backup", "t": "גיבוי מלא עכשיו", "k": "פעולה"})
+    from .. import bar
+
+    # (2.0.47) every action of the one bar's list (home/bar.py), and the library
+    items = [{"a": "bar-run", "id": k, "t": a.title, "k": "פעולה"} for k, a in bar.ACTIONS.items() if bar.available(k)]
+    items.insert(1, {"a": "library", "t": "ספרייה", "k": "פעולה"})
 
     def walk(n: dict) -> None:
         items.append({"a": "deck", "id": n["id"], "t": n["full"].replace("::", " › "), "k": "חפיסה",

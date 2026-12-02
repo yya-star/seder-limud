@@ -331,7 +331,7 @@ def import_into(col: Any, path: str, did: int, today: date | None = None, progre
     for a deck with scheduling): an imported card is new to the collection, so nothing the
     scheduler decided is overridden. Cards already in the collection are never touched."""
     from ..places import store, tags as ptags
-    from ..questions.notetypes import QA_A, QA_NOTE, QA_Q, ensure_qa_model
+    from ..core.notetypes import QA_A, QA_NOTE, QA_Q, ensure_qa_model
 
     model = ensure_qa_model()
     today = today or date.today()

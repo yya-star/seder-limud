@@ -31,19 +31,16 @@ def _color(n: dict) -> str:
 
 
 def _shelf(n: dict, pinned: set, done: dict) -> str:
-    """A deck as a tile: its icon and colour, what waits today, how far today went, when it was last studied,
+    """A deck as a tile: its icon and colour, what waits today, when it was last studied (2.0.52: no bar),
     and ★ to keep it in "מועדפים". The tile opens the deck (or its level, if it has sub-decks)."""
     due = n["new"] + n["learn"] + n["review"]
     act = "library" if n["children"] else "deck"
-    today = done.get(n["id"], 0)
-    bar = (f'<progress value="{today}" max="{max(1, today + due)}" aria-label="התקדמות היום"></progress>'
-           if today or due else "")
     on = n["id"] in pinned
     extra = f" · {n['new']} חדשות" if n["new"] else ""
     return (f'<div class="tile shelf" data-name="{E(n["full"].lower(), quote=True)}"{_color(n)}>'
             f'<button class="shelf-open" data-act="{act}" {_attrs(id=n["id"])} title="{E(n["full"], quote=True)}">'
             f'{icon(_deck_icon(n))}<b>{E(n["name"])}</b>'
-            f'<span>{due} ממתינות היום{extra}</span>{bar}'
+            f'<span>{due} ממתינות היום{extra}</span>'
             f'<small>{_when(n.get("last_review", 0))}</small></button>'
             f'<button class="shelf-star{" on" if on else ""}" data-act="lib-pin" {_attrs(id=n["id"])} '
             f'aria-pressed="{str(on).lower()}" title="{"הוצאה מהמועדפים" if on else "הוספה למועדפים"}">★</button></div>')
@@ -103,8 +100,11 @@ def library(parent=0, tab="decks"):
         parts.append("<h2>כל החפיסות</h2>")
     else:
         top = path[-1]
-        parts.append(f'<div class="lib-level"><b>{E(top["name"])}</b>{button("deck", "פתיחת החפיסה", id=top["id"])}'
-                     f'{button("study-deck", "לימוד החפיסה", id=top["id"])}</div>')
+        # (2.0.53) the deck's actions in a box of their own, apart from the decks under it (a heading of their own)
+        parts.append(f'<div class="lib-level"><b>{E(top["name"])}</b>'
+                     f'<div class="lib-actions" role="group" aria-label="פעולות">'
+                     f'{button("deck", "פתיחת החפיסה", id=top["id"])}{button("study-deck", "לימוד החפיסה", id=top["id"])}'
+                     f'</div></div><h2 class="lib-sub">החפיסות שבתוכה</h2>')
     shelves = "".join(_shelf(n, pinned, done) for n in level) or '<p class="muted">אין חפיסות כאן.</p>'
     return (f'<section class="page library-page" id="sl2-library">{head}<nav class="lib-path">{" ‹ ".join(crumbs)}</nav>'
             f'{"".join(parts)}<div class="shelves">{shelves}</div></section>')

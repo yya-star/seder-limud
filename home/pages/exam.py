@@ -237,7 +237,7 @@ def _mc_html(card: Any) -> str:
 
 
 def _mc_css() -> str:
-    from ...questions.notetypes import CSS
+    from ...core.notetypes import CSS
 
     return CSS
 

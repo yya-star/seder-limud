@@ -5,7 +5,11 @@ from pathlib import Path
 
 from ..core.config import cfg
 
-SLOTS = {"bg": "רקע המסך", "side": "סרגל הצד", "paper": "אזור השאלה", "accent": "הדגשת פעולות"}
+# (2.0.51) nine colours to change (and the question's area): the variables of home.css / review.css
+SLOTS = {"bg": "רקע המסך", "panel": "משטחים (שורה עליונה, כרטיסים)", "side": "סרגל הצד", "paper": "אזור השאלה",
+         "line": "מסגרות וקווים", "text": "טקסט", "muted": "טקסט משני", "accent": "הדגשת פעולות",
+         "accent-ink": "טקסט על ההדגשה", "soft": "בחירה וריחוף"}
+_INK = ("bg", "side", "paper", "accent")  # the areas that get a readable text colour of their own
 
 
 def valid(values):
@@ -21,12 +25,29 @@ def ink(hex_color):
     return "#111111" if light > .21 else "#ffffff"
 
 
+def contrast(a, b):
+    """The WCAG contrast ratio of two #rrggbb colours (1…21)."""
+    def lum(h):
+        rgb = [int(h[i:i+2], 16) / 255 for i in (1, 3, 5)]
+        lin = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in rgb]
+        return sum(v * w for v, w in zip(lin, (.2126, .7152, .0722)))
+    x, y = sorted((lum(a), lum(b)), reverse=True)
+    return (x + .05) / (y + .05)
+
+
 @lru_cache(maxsize=1)
 def base_colors():
     from .looks import LOOKS
+    from . import palettes
     css = (Path(__file__).resolve().parents[1] / "home/web/home.css").read_text(encoding="utf8")
-    return {look: dict(re.findall(r"--([\w-]+):\s*(#[a-fA-F0-9]{6})", re.search(
-        rf"^#sl2\.{look} \{{([^}}]+)", css, re.M).group(1))) for look in LOOKS}
+    out = {}
+    for look in LOOKS:
+        if look in palettes.LOOKS:  # (2.0.51) written in one place
+            out[look] = palettes.base(look)
+            continue
+        out[look] = dict(re.findall(r"--([\w-]+):\s*(#[a-fA-F0-9]{6})", re.search(
+            rf"^#sl2\.{look} \{{([^}}]+)", css, re.M).group(1)))
+    return out
 
 
 def overrides(look):
@@ -34,17 +55,29 @@ def overrides(look):
     return valid(values.get(look)) if isinstance(values, dict) else {}
 
 
+def style_vars(values):
+    """The CSS variables of own colours: each colour, and a readable text colour for the areas that need one. A text
+    colour chosen for the accent ("טקסט על ההדגשה") wins over the computed one."""
+    parts = []
+    for key, value in values.items():
+        parts.append(f"--{key}:{value}")
+        if key in _INK:
+            parts.append(f"--ink-{key}:{ink(value)}")
+    if "accent-ink" in values:
+        parts.append(f"--ink-accent:{values['accent-ink']}")
+    return ";".join(parts)
+
+
 def attributes(look):
     values = overrides(look)
     if not values:
         return ""
-    style = ";".join(f"--{key}:{value};--ink-{key}:{ink(value)}" for key, value in values.items())
-    return f' data-palette="{" ".join(values)}" style="{style}"'
+    return f' data-palette="{" ".join(values)}" style="{style_vars(values)}"'
 
 
 def build(parent):
     from aqt.qt import (QColor, QColorDialog, QComboBox, QFormLayout, QGroupBox, QHBoxLayout,
-                        QLabel, QPushButton, QSizePolicy, Qt, QVBoxLayout, QWidget)
+                        QLabel, QPushButton, QVBoxLayout, QWidget)
     from ..core.config import set_many
     from .looks import look_class, NAMES, QT, redraw
     import copy
@@ -55,12 +88,7 @@ def build(parent):
     combo = QComboBox()
     for key, name, desc in NAMES:
         combo.addItem(f"{name}  ·  {desc}", key)
-    if cfg("fit_narrow_ui"):
-        combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        combo.setMinimumContentsLength(12)
-        combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        for index in range(combo.count()):
-            combo.setItemData(index, combo.itemText(index), Qt.ItemDataRole.ToolTipRole)
+    # (in a narrow window the settings window fits every combo box: core/settings_form.adapt_controls)
     initial = look_class()
     combo.setCurrentIndex(combo.findData(initial))
     layout.addWidget(combo)
@@ -78,6 +106,11 @@ def build(parent):
     more.toggled.connect(group.setVisible)
     form = QFormLayout(group)
     layout.addWidget(group)
+    warn = QLabel("")  # (2.0.51) text that is hard to read on its background
+    warn.setWordWrap(True)
+    warn.setObjectName("SLMuted")
+    warn.hide()
+    layout.addWidget(warn)
     pending = copy.deepcopy(cfg("palette_overrides") or {})
     if not isinstance(pending, dict):
         pending = {}
@@ -95,6 +128,11 @@ def build(parent):
             color = colors[slot]
             button.setText(color.upper())
             button.setStyleSheet(f"background:{color};color:{ink(color)};")
+        hard = [f"{SLOTS[a]} על {SLOTS[b]}" for a, b, need in (("text", "paper", 4.5), ("text", "bg", 4.5),
+                                                                ("muted", "paper", 3), ("accent-ink", "accent", 4.5))
+                if contrast(colors[a], colors[b]) < need]
+        warn.setText("שימו לב – קשה לקרוא: " + ", ".join(hard) + "." if hard else "")
+        warn.setVisible(bool(hard))
 
     def choose(slot):
         key = combo.currentData()
@@ -124,8 +162,9 @@ def build(parent):
         changes = {}
         key = combo.currentData()
         if key != initial:
-            preset, mode = QT[key]
-            changes.update(home_look=key, theme_preset=preset, color_mode=mode)
+            from .looks import mode_after
+
+            changes.update(home_look=key, theme_preset=QT[key][0], color_mode=mode_after(key))  # (light / dark kept)
         if pending != original:
             changes["palette_overrides"] = pending
         if changes:
@@ -133,4 +172,6 @@ def build(parent):
             redraw()
         return False
     page.save = save
+    page.combo, page.pending, page.warn, page.buttons = combo, pending, warn, buttons
+    page.refresh = refresh
     return page

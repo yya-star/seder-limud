@@ -148,7 +148,7 @@ class AddPanel(QWidget):
     def _open(self) -> None:
         from aqt import editor as ed
 
-        from .notetypes import ensure_qa_model
+        from ..core.notetypes import ensure_qa_model
 
         mw = _mw()
         try:
@@ -166,7 +166,7 @@ class AddPanel(QWidget):
             if nt.id == ntid:
                 self.ntype.setCurrentIndex(self.ntype.count() - 1)
         # the add-on's own types (רב ברירה, שאלה עם רמז, השלמה) even before they exist: made when chosen
-        from .notetypes import addon_types
+        from ..core.notetypes import addon_types
 
         for key, name, _ensure in addon_types():
             if name not in have:
@@ -197,7 +197,7 @@ class AddPanel(QWidget):
         if not ntid:
             return
         if isinstance(ntid, str) and ntid.startswith("new:"):  # an add-on type not made yet: make it now
-            from .notetypes import addon_types
+            from ..core.notetypes import addon_types
 
             ensure = next((f for k, _n, f in addon_types() if f"new:{k}" == ntid), None)
             model = ensure() if ensure else None

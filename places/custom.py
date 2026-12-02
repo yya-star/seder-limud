@@ -95,7 +95,7 @@ def parse_outline(text: str, old_tree: list[Node] | None = None) -> list[Node]:
 
 def generate(count: int, name: str, sub: int = 0, sub_name: str = "הלכה") -> str:
     """An outline of `count` numbered items, each with `sub` numbered items inside."""
-    from ..schedule.hebcal import gematria
+    from ..core.hebcal import gematria
 
     lines = []
     for i in range(1, min(999, count) + 1):

@@ -367,7 +367,7 @@ def notes(items: list[dict], tags: list[str], qa_model: dict | None = None,
     from aqt import mw
 
     from ..places import tags as ptags
-    from .notetypes import F_CORRECT, F_Q, F_WRONG, ensure_cloze_model, ensure_model, ensure_qa_model
+    from ..core.notetypes import F_CORRECT, F_Q, F_WRONG, ensure_cloze_model, ensure_model, ensure_qa_model
 
     qa = qa_model or ensure_qa_model()
     mc = ensure_model() if any(it["mc"] for it in items) else None

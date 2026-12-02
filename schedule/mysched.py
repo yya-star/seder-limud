@@ -31,7 +31,7 @@ from ..core.decks import open_options, pretty
 from ..core.errors import log_error
 from ..core.ui import button, label, note, style_dialog
 from . import presets
-from .dates_ui import study_decks
+from ..core.dates_ui import study_decks
 from .memory import GoalPicker, ScopeBox, own_preset_name
 from .offdays import DAY_NAMES, DAY_PY, DEFAULT_DAYS, OffDays
 

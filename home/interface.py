@@ -3,7 +3,8 @@
   1. colours      home_look + palette_overrides               (theme part: "מראה › צבעים")
   2. components   home_style – buttons, frames, density       (default / classic / clean / workspace / …)
   3. screens      start_view, deck_view, review_layout       (which start screen, deck page, study screen)
-  4. navigation   home_layout, command_strip                  (top row / side rail / bottom bar; a fixed menu)
+  4. navigation   home_layout, bar_where, bar_style            (the one bar: where on the home screen; on the home
+                                                              screen only or on every screen; its look – home/bar.py)
 
 An interface style only puts values into layers 2–4 at once; every layer can still be changed on its own, and then
 the style is shown as "מותאם אישית". No setting of its own: the style is read from the layers, so nothing can drift.
@@ -15,29 +16,29 @@ from typing import Any
 
 from ..core.config import cfg
 
-LAYER_KEYS = ("home_style", "start_view", "deck_view", "review_layout", "home_layout", "command_strip")
+LAYER_KEYS = ("home_style", "start_view", "deck_view", "review_layout", "home_layout", "bar_where", "bar_style")
 
 # (key, name, what it is) – the order of the design center
 PRESETS: list[tuple[str, str, str, dict[str, str]]] = [
     ("original", "מקורי", "הממשק המוכר: שורת כפתורים למעלה, סקירה עם יעד ולוח, דף חפיסה רגיל.",
      dict(home_style="default", start_view="original", deck_view="original", review_layout="default",
-          home_layout="original", command_strip="original")),
-    ("workspace", "שולחן עבודה", "לאוספים גדולים: טבלת חפיסות ממוינת, רכיבים צפופים, תפריט קבוע בכל המסכים, "
+          home_layout="original", bar_where="home", bar_style="home")),
+    ("workspace", "שולחן עבודה", "לאוספים גדולים: טבלת חפיסות ממוינת, רכיבים צפופים, סרגל קומפקטי בכל המסכים, "
                                  "דף חפיסה עם רשימה, חיפוש ועורך זה לצד זה, ו-Ctrl+K לקפוץ לכל חפיסה או פעולה.",
      dict(home_style="workspace", start_view="table", deck_view="desk", review_layout="workspace",
-          home_layout="original", command_strip="compact")),
+          home_layout="original", bar_where="all", bar_style="compact")),
     ("dashboard", "לוח בקרה", "ההתקדמות במרכז: כרטיסי נתונים גדולים, היעד היומי, תחזית ל-14 יום, 30 הימים האחרונים, "
                               "זכירה וזמן משוער, וחפיסות היום עם פסי התקדמות; ניווט בטור צדדי.",
      dict(home_style="dashboard", start_view="dashboard", deck_view="original", review_layout="dashboard",
-          home_layout="rail", command_strip="original")),
+          home_layout="rail", bar_where="home", bar_style="home")),
     ("library", "ספרייה", "חומר הלימוד במרכז: אריחי חפיסות לפי רמות עם סמלים וצבעים, המשך ללמוד ומועדפים, חיפוש, "
                           "מדף ספרים, ודף חפיסה כמחברת לקריאה.",
      dict(home_style="library", start_view="library", deck_view="notebook", review_layout="library",
-          home_layout="original", command_strip="original")),
+          home_layout="original", bar_where="home", bar_style="home")),
     ("focus", "מיקוד", "רק ללמוד: כפתור לימוד אחד, כמה זמן זה ייקח ומאיפה להתחיל, שורה עליונה שקטה – "
                        "כל הפעולות בלחיצה על \"⋯ כל הפעולות\".",
      dict(home_style="focus", start_view="focus", deck_view="original", review_layout="focus",
-          home_layout="original", command_strip="original")),
+          home_layout="original", bar_where="home", bar_style="home")),
 ]
 CUSTOM = ("custom", "מותאם אישית", "שילוב משלך של השכבות.")
 
@@ -58,18 +59,19 @@ def layer_choices() -> dict[str, tuple[str, list[tuple[str, str]]]]:
                                       ("focus", "מיקוד – כפתור לימוד אחד")]),
         "deck_view": ("דף החפיסה", [("original", "דף החפיסה הרגיל"), ("desk", "שולחן עיון – רשימה ועורך זה לצד זה"),
                                     ("notebook", "מחברת – השאלות והתשובות לקריאה")]),
-        "review_layout": ("מסך הלימוד", list(REVIEW)),
-        "home_layout": ("כפתורי דף הבית", [("original", "שורה למעלה"), ("rail", "טור בצד (בחלון רחב)"),
-                                           ("dock", "סרגל בתחתית")]),
-        "command_strip": ("תפריט בכל המסכים", [("original", "בלי"), ("icons", "סמלים עם כיתוב"),
-                                               ("compact", "תפריט קבוע בשורה אחת")]),
+        "review_layout": ("פריסת מסך הלימוד", list(REVIEW)),
+        "home_layout": ("מקום הסרגל בדף הבית", [("original", "למעלה"), ("rail", "בצד – סמלים בלבד (בחלון רחב)"),
+                                               ("dock", "למטה")]),
+        "bar_where": ("הסרגל מוצג", [("home", "רק בדף הבית"), ("all", "בכל המסכים (גם בלימוד)")]),
+        "bar_style": ("עיצוב הסרגל", [("home", "כמו סגנון הרכיבים"), ("original", "מקורי"), ("compact", "קומפקטי"),
+                                       ("anki", "כמו הסרגל של אנקי")]),
     }
 
 
 LAYERS: list[tuple[str, tuple[str, ...]]] = [
     ("רכיבים", ("home_style",)),
     ("מסכים", ("start_view", "deck_view", "review_layout")),
-    ("ניווט", ("home_layout", "command_strip")),
+    ("ניווט", ("home_layout", "bar_where", "bar_style")),
 ]
 
 

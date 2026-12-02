@@ -518,13 +518,13 @@ html.sl2-resizing, html.sl2-resizing * { cursor: col-resize !important; user-sel
 
 /* ---- style "נקי" (home_style = clean): a flat top bar, one main button, room to breathe ---- */
 #sl2.style-clean { --clean-bg: color-mix(in srgb, var(--panel) 70%, var(--bg)); background: var(--clean-bg); }
-#sl2.style-clean header.top { background: var(--clean-bg); border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+#sl2.style-clean header.top:not([data-bar-style]) { background: var(--clean-bg); border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
   box-shadow: none; gap: 18px; padding-top: 10px; padding-bottom: 10px; }
-#sl2.style-clean .top .ghost, #sl2.style-clean .top .icon { background: transparent !important; border: 0 !important;
+#sl2.style-clean .top:not([data-bar-style]) .ghost, #sl2.style-clean .top:not([data-bar-style]) .icon { background: transparent !important; border: 0 !important;
   box-shadow: none !important; color: var(--text) !important; padding: 6px 4px; width: auto; height: auto; font-weight: 500; }
-#sl2.style-clean .top .ghost .ic, #sl2.style-clean .top .icon .ic { width: 15px; height: 15px; opacity: .7; }
-#sl2.style-clean .top .ghost:hover, #sl2.style-clean .top .icon:hover { color: var(--accent) !important; }
-#sl2.style-clean .top .primary { background: #1f6f43 !important; color: #fff !important; border: 0 !important;
+#sl2.style-clean .top:not([data-bar-style]) .ghost .ic, #sl2.style-clean .top:not([data-bar-style]) .icon .ic { width: 15px; height: 15px; opacity: .7; }
+#sl2.style-clean .top:not([data-bar-style]) .ghost:hover, #sl2.style-clean .top:not([data-bar-style]) .icon:hover { color: var(--accent) !important; }
+#sl2.style-clean .top:not([data-bar-style]) .primary { background: #1f6f43 !important; color: #fff !important; border: 0 !important;
   box-shadow: none; border-radius: 8px; }
 #sl2.style-clean .side { background: var(--clean-bg); border-left: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
   margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; gap: 12px; }
@@ -685,9 +685,14 @@ html.sl2-resizing, html.sl2-resizing * { cursor: col-resize !important; user-sel
 #sl2 .studio-row details > div {position:absolute;inset-inline-end:0;min-width:9rem;background:var(--panel);
   border:1px solid var(--line);padding:6px;z-index:5}
 /* (29-Astra) מראה › צבעים: own colours per look (theme/palette.py sets data-palette and the variables on #sl2) */
-#sl2[data-palette~="bg"] {background:var(--bg);color:var(--ink-bg)}
-#sl2[data-palette~="side"] .side {background:var(--side);color:var(--ink-side)}
-#sl2[data-palette~="paper"] .paper {background:var(--paper);--text:var(--ink-paper);--gold:var(--ink-paper);color:var(--text)}
+#sl2[data-palette~="bg"] {background:var(--bg)}
+#sl2[data-palette~="bg"]:not([data-palette~="text"]) {color:var(--ink-bg)}
+#sl2[data-palette~="side"] .side {background:var(--side)}
+#sl2[data-palette~="side"]:not([data-palette~="text"]) .side {color:var(--ink-side)}
+#sl2[data-palette~="paper"] .paper {background:var(--paper);color:var(--text)}
+#sl2[data-palette~="paper"]:not([data-palette~="text"]) .paper {--text:var(--ink-paper);--gold:var(--ink-paper)}
+/* (2.0.51) a text colour chosen for the accent */
+#sl2[data-palette~="accent-ink"] button.primary {color:var(--accent-ink)!important}
 #sl2[data-palette~="accent"] button.primary {background:var(--accent)!important;color:var(--ink-accent)!important}
 /* ---- 2.0.39: closing / opening the sidebar (side_toggle) – quieter than the framed arrow in the middle */
 /* corner (default): a small faint chevron at the top of the sidebar's edge; brighter on hover; a thin strip stays when closed */
@@ -746,3 +751,72 @@ html.sl2-resizing, html.sl2-resizing * { cursor: col-resize !important; user-sel
   min-width: min(8rem, 64vw); max-width: min(12rem, 70vw); padding: 3px;
 }
 #sl2[data-compact-menus] .studio-row details button { padding: 4px 6px; }
+
+/* ---- (2.0.47) the one bar (home/bar.py): its own look, independent of the home style when chosen
+   (data-bar-style), what the buttons show (data-bar-display), its size (data-bar-size), a separator ---- */
+#sl2 .top .bar-sep { flex: 0 0 1px; align-self: stretch; margin: 4px 3px; background: var(--line); }
+#sl2 .top .icon { position: relative; }
+#sl2 .top .icon .badge { position: absolute; top: -5px; inset-inline-start: -5px; min-width: 16px; padding: 0 4px;
+  border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-size: 10.5px; line-height: 16px; }
+#sl2 .top[data-bar-style="compact"] { gap: 3px; padding: 4px 10px; }
+#sl2 .top[data-bar-style="compact"] :is(.ghost, .icon, .primary) {
+  background: transparent; border: 1px solid transparent; box-shadow: none; color: var(--text);
+  border-radius: 6px; padding: 4px 8px; font-size: 13.5px; font-weight: 500; width: auto; height: auto; min-height: 30px; }
+#sl2.borsod .top[data-bar-style="compact"] :is(.ghost, .icon, .primary) { color: #ffe9a8; }
+#sl2 .top[data-bar-style="compact"] :is(.ghost, .icon, .primary):hover,
+#sl2 .top[data-bar-style="compact"] :is(.ghost, .icon, .primary):focus-visible { background: var(--soft); border-color: var(--line); }
+#sl2 .top[data-bar-style="compact"] .primary { color: var(--accent); font-weight: 700; }
+#sl2 .top[data-bar-style="compact"] .primary .sub { color: var(--muted); }
+#sl2 .top[data-bar-style="compact"] .ic { width: 16px; height: 16px; }
+#sl2 .top[data-bar-display="icons"] :is(.ghost, .primary) { padding-inline: 8px; }
+/* (2.0.50) the label under the icon – the whole bar (data-bar-display) or one button (data-show) */
+#sl2 .top [data-show="below"] { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 10px;
+  font-size: 12.5px; line-height: 1.15; }
+#sl2 .top [data-show="below"] .ic { width: 20px; height: 20px; }
+#sl2 .top [data-show="below"] .sub { display: block; font-size: 11px; }
+#sl2 .top[data-bar-size="small"] { gap: 4px; padding-block: 4px; }
+#sl2 .top[data-bar-size="small"] :is(.ghost, .primary, .primary.big) { font-size: 13px; padding: 4px 10px; }
+#sl2 .top[data-bar-size="small"] .icon { width: 30px; height: 30px; }
+#sl2 .top[data-bar-size="large"] :is(.ghost, .primary, .primary.big) { font-size: 16.5px; padding: 10px 18px; }
+#sl2 .top[data-bar-size="large"] .icon { width: 44px; height: 44px; }
+/* the bar at the side: icons only (the labels stay as tooltips) */
+@media (min-width: 900px) {
+  /* (2.0.52) only icons: a narrow column, as wide as one button */
+  #sl2.layout-rail:not([data-source-room="1"]) > header.top[data-bar-display="icons"] { flex: 0 0 50px; width: 50px; min-width: 0;
+    align-items: center; padding: 8px 4px; gap: 4px; }
+  #sl2.layout-rail:not([data-source-room="1"]) > header.top[data-bar-display="icons"] :is(.icon, .primary, .ghost) {
+    width: 40px; height: 40px; min-width: 0; padding: 0; justify-content: center; }
+  #sl2.layout-rail:not([data-source-room="1"]) > header.top[data-bar-display="icons"] .icon { width: 38px; padding-inline: 0; }
+  #sl2.layout-rail:not([data-source-room="1"]) > header.top[data-bar-display="icons"] .icon::after { content: none; }
+  #sl2.layout-rail:not([data-source-room="1"]) > header.top .bar-sep { flex: 0 0 1px; align-self: stretch; margin: 3px 4px; }
+}
+
+/* ---- (2.0.53, side_wrap_names) the deck names in the sidebar get the room: the name takes the whole width left and may
+   take a second line, ⋯ floats over the row's end only on hover (it took a place even when hidden), the numbers are
+   smaller, the levels step in less. The idea from the design lab (the tree row). */
+#sl2 .side.wrap-names .tree .kids { margin-right: 8px; padding-right: 1px; }
+#sl2 .side.wrap-names .row { position: relative; gap: 2px; padding-inline: 2px; align-items: flex-start; }
+#sl2 .side.wrap-names .row .caret { width: 15px; align-self: center; }
+#sl2 .side.wrap-names .row .name { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.3;
+  align-items: flex-start; min-width: 0; padding-block: 5px; }
+#sl2 .side.wrap-names .row .name .ic { margin-top: 1px; }
+#sl2 .side.wrap-names .row .name span { overflow: visible; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+#sl2 .side.wrap-names .row > .badges, #sl2 .side.wrap-names .row > .mini.add { align-self: center; }
+#sl2 .side.wrap-names .badges b { min-width: 18px; padding: 0 4px; font-size: 11px; line-height: 17px; }
+#sl2 .side.wrap-names .row .mini.add { width: 20px; height: 20px; }
+#sl2 .side.wrap-names .row > .hover { position: absolute; inset-inline-end: 2px; top: 50%; transform: translateY(-50%);
+  background: var(--panel); border-radius: 6px; box-shadow: 0 0 0 1px var(--line); pointer-events: none; }
+#sl2 .side.wrap-names .row:hover > .hover, #sl2 .side.wrap-names .row.sel > .hover { pointer-events: auto; }
+
+/* ---- (2.0.53) bar_style "anki": like Anki's own top bar – flat words in the middle, a light hover, the main one in the
+   accent colour */
+#sl2 .top[data-bar-style="anki"] { justify-content: center; gap: 2px; padding: 4px 10px; background: var(--panel);
+  border-bottom: 1px solid var(--line); }
+#sl2 .top[data-bar-style="anki"] :is(.ghost, .icon, .primary) { background: transparent; border: 0; box-shadow: none;
+  color: var(--text); font-weight: 600; font-size: 14px; padding: 6px 12px; border-radius: 6px; width: auto; height: auto; }
+#sl2 .top[data-bar-style="anki"] :is(.ghost, .icon, .primary):hover,
+#sl2 .top[data-bar-style="anki"] :is(.ghost, .icon, .primary):focus-visible { background: var(--soft); }
+#sl2 .top[data-bar-style="anki"] .primary { color: var(--accent); }
+#sl2 .top[data-bar-style="anki"] .primary .sub { color: var(--muted); font-weight: 400; }
+#sl2 .top[data-bar-style="anki"] .grow { flex: 0 0 18px; }
+#sl2.borsod .top[data-bar-style="anki"] :is(.ghost, .icon, .primary) { color: #ffe9a8; }

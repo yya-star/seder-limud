@@ -62,7 +62,7 @@ def when(text: str) -> str:
     except (TypeError, ValueError):
         return text or ""
     try:
-        from ..schedule.hebcal import hebrew_text
+        from ..core.hebcal import hebrew_text
 
         return f"{hebrew_text(d.date(), with_year=False)}, {d:%H:%M}"
     except Exception:

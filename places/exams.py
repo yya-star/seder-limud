@@ -199,7 +199,7 @@ def daily() -> None:
 
 def exam_lines() -> list[str]:
     """For the home screen: "📅 שו״ע יורה דעה סימן פ״ז – סימן צ״ב: כ״ח כסלו (עוד 12 ימים)"."""
-    from ..schedule.hebcal import hebrew_text
+    from ..core.hebcal import hebrew_text
 
     out = []
     for e in sorted(exams(), key=lambda x: x["date"]):

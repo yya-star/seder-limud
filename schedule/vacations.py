@@ -11,8 +11,8 @@ from aqt.qt import (QCheckBox, QDialog, QFormLayout, QGroupBox, QHBoxLayout, QLi
 from ..core.config import cfg, set_cfg
 from ..core.day import today
 from ..core.ui import button, note, style_dialog, title
-from . import hebcal as H
-from .dates_ui import HebDateEdit
+from ..core import hebcal as H
+from ..core.dates_ui import HebDateEdit
 from .offdays import occurrences, parse_vacation, reset, vacation_to_cfg
 
 # suggestions to start from: (name, (Hebrew month, day) from, to) – can be changed before adding

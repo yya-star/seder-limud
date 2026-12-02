@@ -16,29 +16,28 @@ from ..core.qt import lazy
 from ..core.ui import set_style_provider
 
 config.register({
-    "theme_preset": "navy_gold",
+    "theme_preset": 'bor_sod',
     "color_mode": "auto",
     "dark_from_hour": 20,
     "dark_until_hour": 7,
     "eye_comfort": "normal",
-    "ui_style": "elegant",
+    "ui_style": 'minimal',
     "ui_font_family": "",
     "ui_size": "normal",
-    "density": "comfortable",
     "answer_button_style": "filled",
     "style_menubar": False,
-    "dark_titlebar": False,
+    "dark_titlebar": True,
     "auto_rtl_fields": True,
     # 2.0.10 – Anki's own windows (from בור סוד)
-    "style_stats": True,
-    "nice_tooltips": True,
-    "browser_sidebar": True,
-    "palette_overrides": {},  # (29-Astra) מראה › צבעים: own colours per look
+    "style_stats": False,
+    "nice_tooltips": False,
+    "browser_sidebar": False,
+    "palette_overrides": {'contrast': {'accent': '#69699d', 'panel': '#ececec'}},  # (29-Astra) מראה › צבעים: own colours per look
     "fit_narrow_ui": True,  # (2.0.46, from 40) settings, design center, home page and quick add fit a narrow window
     "compact_menus": True,  # (2.0.46, from 40) less room around menu lines
     "menus_style": True,  # (2.0.37) the add-on's menus rounded and in the look's colours
-    "anki_windows_style": True,  # (2.0.38) Anki's browser, add and edit windows in the look (each window alone)
-    "home_style": "default",
+    "anki_windows_style": False,  # (2.0.38) Anki's browser, add and edit windows in the look (each window alone)
+    "home_style": 'workspace',
     "home_layout": "original",
     # 2.0.20 – windows without the Windows frame (from בור סוד; off by default)
     "frameless_windows": False,
@@ -83,8 +82,8 @@ def _setup() -> None:
 
     # (29-Astra) the look is chosen on "מראה › צבעים" (with a preview and own colours) – not twice
     add_tab("מראה › צבעים", colors_page, order=61)
-    add_fields("מראה", [
-        Heading("סגנון הממשק, הפריסה והניווט – בלשונית \"מראה › עיצוב\"; הערכה והצבעים – ב\"מראה › צבעים\""),
+    add_fields("מראה › כללי", [
+        Heading("כאן: החלונות של התוסף ושל אנקי. סגנון הממשק והפריסה – \"מראה › עיצוב\"; הערכה – \"מראה › צבעים\"; הכרטיס וכפתורי התשובה – \"מראה › מסך הלימוד\""),
         Field("fit_narrow_ui", "התאמה לחלון צר",
               tip="חלון ההגדרות, מרכז העיצוב, דף הבית וההוספה המהירה מסתדרים גם ברוחב קטן: גלילה לגובה, "
                   "תוויות נעטפות ורשימות קצרות. חלון ההגדרות משתנה בפתיחה הבאה שלו."),
@@ -95,8 +94,10 @@ def _setup() -> None:
         Field("dark_until_hour", "עד שעה", "int", lo=0, hi=23),
         Field("eye_comfort", "נוחות לעיניים", "choice", choices=[("normal", "רגיל"), ("soft", "רך (רקע נייר)"),
                                                                   ("warm_night", "לילה חם")]),
-        Field("ui_style", "סגנון החלונות", "choice", choices=[("elegant", "אלגנטי"), ("book", "ספר / דף גמרא"),
+        Field("ui_style", "סגנון החלונות של התוסף (ההגדרות, המבחנים…)", "choice", choices=[("elegant", "אלגנטי"), ("book", "ספר / דף גמרא"),
                                                               ("minimal", "מינימליסטי"), ("compact", "קומפקטי")]),
+        Field("answer_button_style", "כפתורי הדירוג במבחן ובתרגול", "choice",
+              choices=[("filled", "צבעוניים (ירוק / כתום / אדום)"), ("outline", "רגילים – מסגרת בלבד")]),
         Field("ui_size", "גודל הכתב בחלונות", "choice", choices=[("small", "קטן"), ("normal", "רגיל"), ("large", "גדול"),
                                                                  ("xlarge", "גדול מאוד")]),
         Field("ui_font_family", "גופן החלונות (ריק = ברירת מחדל)", "text"),

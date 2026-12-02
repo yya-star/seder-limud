@@ -15,7 +15,7 @@ from ..core.qt import mw as _mw
 
 def _when(path: str) -> str:
     try:
-        from ..schedule.hebcal import hebrew_text
+        from ..core.hebcal import hebrew_text
 
         t = dt.datetime.fromtimestamp(os.path.getmtime(path))
         return f"{hebrew_text(t.date(), with_year=False)}, {t:%H:%M}"
@@ -118,7 +118,7 @@ class ExportDialog:
                 "page_per_deck": self.page.isChecked(), "font": cfg("export_font") or "David"}
 
     def write(self, path: str) -> int:
-        from ..schedule.hebcal import hebrew_text
+        from ..core.hebcal import hebrew_text
         from . import export
 
         opts = self.options()

@@ -5,7 +5,7 @@ Nothing here overrides Anki's scheduler: it sets Anki's own options (steps,
 limits, Easy Days, desired retention) and moves due dates with "set due date"
 (without "!"), so FSRS and SM-2 keep working as usual.
 
-  hebcal      the Hebrew calendar and Yom Tov (pure)
+  (core/hebcal.py, core/dates_ui.py – the Hebrew calendar and date picker, shared by the parts since 2.0.54)
   offdays     study days, Yom Tov and vacations → is this a day off?
   moves       moving reviews off days off, spreading a backlog, "as if it didn't exist"
   examdate    an exam on a date for a deck
@@ -13,7 +13,6 @@ limits, Easy Days, desired retention) and moves due dates with "set due date"
   memory      the memory goal (FSRS desired retention) with its price
   mysched     the "התזמון שלי" window
   vacations   the "חופשות והפסקות" window
-  dates_ui    the Hebrew date picker and small date windows
 """
 
 from __future__ import annotations

@@ -58,6 +58,11 @@ PRESETS: dict[str, dict] = {
     ),
 }
 
+# (2.0.51) the looks written in one place (theme/palettes.py) – their windows' colours
+from .palettes import qt_presets as _qt_presets  # noqa: E402
+
+PRESETS.update(_qt_presets())
+
 BASE_LIGHT = dict(
     text="#1e2836", muted="#6b7380", accent_text="#ffffff",
     new="#2563eb", learn="#c2410c", review="#15803d", danger="#b91c1c",
@@ -201,7 +206,8 @@ def scale() -> float:
 
 
 def compact() -> bool:
-    return _cfg("density", "comfortable") == "compact" or ui_style() == "compact"
+    # (2.0.48) "density" is no longer read: who had it "compact" got ui_style "compact" (core/config.py _m7)
+    return ui_style() == "compact"
 
 
 def px(n: float) -> int:

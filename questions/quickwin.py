@@ -411,7 +411,7 @@ class QuickAddWindow(QDialog):
     def open_source(self) -> None:
         """The place written (and the question so far, to find the exact passage) – to the source window."""
         from .. import api
-        from .notetypes import ensure_qa_model
+        from ..core.notetypes import ensure_qa_model
 
         place = self.resolve_place()
         if not place:
@@ -478,7 +478,7 @@ class QuickAddWindow(QDialog):
 
     def _add_one(self) -> bool:
         from . import saving as actions
-        from .notetypes import ensure_qa_model
+        from ..core.notetypes import ensure_qa_model
 
         if not self.question.toPlainText().strip():
             self.msg.setText("כתבו את השאלה")

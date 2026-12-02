@@ -40,7 +40,7 @@ def quick_page(did: int, prefs: dict | None = None) -> str:
     if features.is_active("places"):
         place = ('<label class="pill">מקום לכולן <input id="sl2-qplace" placeholder="(למי שאין מקום)">'
                  '<span id="sl2-place-res" class="ok"></span></label>')
-    from ...questions.notetypes import QA_NAME
+    from ...core.notetypes import QA_NAME
 
     models = sorted((m for m in col.models.all() if len(m["flds"]) >= 2 and m.get("type", 0) == 0),
                     key=lambda m: (m["name"] != QA_NAME, m["name"]))

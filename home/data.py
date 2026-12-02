@@ -77,7 +77,7 @@ def due_totals(tree: Any) -> dict[str, int]:
 
 
 def dashboard() -> dict:
-    from ..schedule import hebcal as H
+    from ..core import hebcal as H
 
     tree = due_tree()
     done, minutes = answers_today()
@@ -214,7 +214,7 @@ def exam_lines() -> list[str]:
 def month(offset: int = 0) -> dict:
     """The Hebrew month (this one, or `offset` months away): a grid of days, each with
     what was learnt (past), what is planned (future) and whether it's a day off."""
-    from ..schedule import hebcal as H
+    from ..core import hebcal as H
     from ..schedule.offdays import current
 
     t = today()
@@ -471,6 +471,9 @@ def deck_page(did: int) -> dict:
             "new": node.new_count if node else 0, "learn": node.learn_count if node else 0,
             "review": node.review_count if node else 0, "exam": "", "memory": "",
             "children": [{"id": c.deck_id, "name": c.name} for c in (node.children if node else [])]}
+    # (2.0.53) the decks above it, to go back to (name, id) – the deck page's path
+    parts = name.split("::")
+    info["path"] = [(p, col.decks.id_for_name("::".join(parts[:i + 1])) or 0) for i, p in enumerate(parts[:-1])]
     if features.is_active("schedule") and not info["filtered"]:
         from ..schedule import examdate, memory
 
@@ -624,7 +627,7 @@ def search(text: str, limit: int = 60) -> list[dict]:
 def studied(day: dt.date | None = None) -> dict:
     """What was answered on a day (with the last answer) and what is planned for it."""
     from ..core.day import day_bounds
-    from ..schedule import hebcal as H
+    from ..core import hebcal as H
 
     col = _col()
     day = day or today()
@@ -766,3 +769,36 @@ def workspace_rows(did: int, limit: int, offset: int, text: str = "") -> list:
         args.append(f"%{text.strip()}%")
     return col.db.all(f"select min(c.id), c.nid from cards c{join} where {where} group by c.nid "
                       "order by c.nid limit ? offset ?", *args, limit, offset)
+
+
+# ---------------------------------------------------------------- (2.0.54) small reads that were in other files of home
+# (the rule: SQL only here – actions, commands and pages ask for what they need)
+
+
+def new_cards_in_deck(did: int, limit: int) -> list[int]:
+    """The deck's own new questions, in Anki's order (by due, then the card's order in the note)."""
+    return _col().db.list("select id from cards where did = ? and queue = 0 order by due, ord limit ?", did, limit)
+
+
+def cards_with_tag_part(part: str) -> list[tuple[int, int, str]]:
+    """(card id, deck id, the note's tags) of the cards whose note's tags contain this text – not in a filtered deck."""
+    return _col().db.all("select c.id, c.did, n.tags from cards c join notes n on n.id = c.nid "
+                         "where n.tags like ? and c.odid = 0", f"%{part}%")
+
+
+def used_note_types() -> set[int]:
+    """The ids of the note types that have at least one note."""
+    return {mid for mid, in _col().db.all("select distinct mid from notes")}
+
+
+def notes_of_cards(cids: list[int]) -> dict[int, tuple[int, str]]:
+    """card id → (its note's id, the note's tags)."""
+    if not cids:
+        return {}
+    return {cid: (nid, t) for cid, nid, t in _col().db.all(
+        "select c.id, n.id, n.tags from cards c join notes n on n.id = c.nid where c.id in (%s)"
+        % ",".join(str(int(c)) for c in cids))}
+
+
+def card_exists(cid: int) -> bool:
+    return bool(_col().db.scalar("select 1 from cards where id = ?", int(cid)))

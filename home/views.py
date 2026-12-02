@@ -55,7 +55,9 @@ def current_page(pending: list) -> str:
             return library(int(v.get("id") or 0), v.get("tab") or "decks")
         if kind == "card":
             # the question may have been deleted since (in the browser, by another add-on…): then the overview
-            if mw().col.db.scalar("select 1 from cards where id = ?", int(v["id"])):
+            from . import data
+
+            if data.card_exists(int(v["id"])):
                 return pages.card_page(int(v["id"]), v.get("mode") or "")
             state.put("view", {"a": "dash"})
             return pages.dashboard()

@@ -183,6 +183,34 @@ def _safe_fit(dlg: Any) -> None:
         log_error("fit window to screen")
 
 
+def scrolled(parent: Any, page: Any, **keep: Any) -> Any:
+    """(2.0.54) A settings tab that scrolls: the page in a scroll area that carries its save() and page, and whatever
+    else is given (the tests and the settings window reach the page's widgets through the tab)."""
+    from aqt.qt import QScrollArea
+
+    sa = QScrollArea(parent)
+    sa.setWidgetResizable(True)
+    sa.setWidget(page)
+    sa.page = page
+    if hasattr(page, "save"):
+        sa.save = page.save
+    for name, value in keep.items():
+        setattr(sa, name, value)
+    return sa
+
+
+def show_tab(widget: Any, name: str) -> None:
+    """(2.0.54) Switch the settings window that holds this widget to the tab of this name."""
+    from aqt.qt import QTabWidget
+
+    tabs = widget.window().findChild(QTabWidget)
+    if tabs is None:
+        return
+    for i in range(tabs.count()):
+        if tabs.tabText(i) == name:
+            tabs.setCurrentIndex(i)
+
+
 def label(text: str, obj: str = "", wrap: bool = True) -> Any:
     from aqt.qt import QLabel
 

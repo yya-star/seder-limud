@@ -12,7 +12,7 @@ SAVE_KEYS = {"ctrl_enter": "Ctrl+Enter", "shift_enter": "Shift+Enter", "enter": 
 def add_page(did: int, place_text: str = "", place_label: str = "") -> str:
     from aqt import mw
 
-    from ...questions.notetypes import F_CORRECT, MC_NAME, addon_types, ensure_qa_model, open_fields
+    from ...core.notetypes import F_CORRECT, MC_NAME, addon_types, ensure_qa_model, open_fields
     from ..state import get
 
     col = mw.col

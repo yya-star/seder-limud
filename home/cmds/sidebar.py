@@ -117,7 +117,9 @@ def side_sort(c: dict) -> None:
     for key, text in SORTS:
         a = m.addAction(("✓  " if key == cur else "     ") + text)
         a.triggered.connect(lambda _c=False, k=key: _set_sort(k))
-    used = {mid for mid, in col.db.all("select distinct mid from notes")}
+    from .. import data
+
+    used = data.used_note_types()
     names: list[str] = []
     for mid in used:
         for f in (col.models.get(mid) or {}).get("flds", []):
@@ -171,7 +173,7 @@ def look(c: dict) -> None:
         from ...theme import HOME_STYLES
 
         m.addSeparator()
-        sub = m.addMenu("סגנון דף הבית")
+        sub = m.addMenu("סגנון הרכיבים (דף הבית)")
         cur_style = cfg("home_style") or "default"
 
         def set_style(k: str) -> None:

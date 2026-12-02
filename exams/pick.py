@@ -30,7 +30,7 @@ def query(did: int = 0, source: str = "all", tag: str = "", skip_suspended: bool
             parts.append(col.build_search_string(SearchNode(deck=name)))
     extra = dict((k, x) for k, _l, x in SOURCES).get(source, "")
     if source == "mc":
-        from ..questions.notetypes import MC_NAME
+        from ..core.notetypes import MC_NAME
 
         extra = col.build_search_string(SearchNode(note=MC_NAME))
     if extra:

@@ -343,7 +343,7 @@ def memory_line(did: int) -> str:
 def open_memory(parent: Any = None, did: int | None = None) -> Any:
     from aqt.utils import showInfo
 
-    from .dates_ui import pick_deck
+    from ..core.dates_ui import pick_deck
 
     parent = parent or _mw()
     did = did or pick_deck(parent, "זכירה – לאיזו חפיסה?")

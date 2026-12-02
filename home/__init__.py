@@ -32,25 +32,20 @@ config.register({
     "daily_goal": 30,
     "dash_activity_view": "calendar",
     "exam_root": "מבחנים בלבד",
-    "home_look": "",
-    "place_decks": False,
+    "home_look": 'borsod',
+    "place_decks": True,
     "hide_anki_toolbar": True,
-    "add_save_key": "ctrl_enter",
+    "add_save_key": 'shift_enter',
     "place_decks_detail": "full",
-    "start_view": "original",
-    "deck_view": "original",
+    "start_view": 'library',
+    "deck_view": 'notebook',
     "add_layout": "card",
     "add_show_type": True,
     "add_show_toolbar": True,
     "add_open_with": "page",
-    "menu_layout": "split",
-    "command_strip": "original",
+    "menu_layout": 'single',
     "command_palette": True,  # (2.0.35) Ctrl+K on the home screen: jump to any deck or action
-    "command_strip_actions": ["home", "study-all", "add", "browse", "exams", "stats", "sync", "settings"],
-    "topbar_buttons": ["study-all", "add", "add-mc", "new-deck", "exams", "study", "search", "look", "backup", "sync",
-                       "menu"],
-    "anki_tabs": ["anki-decks", "anki-add", "anki-browse", "anki-stats", "sync", "anki-shared", "anki-create",
-                  "anki-import", "anki-export", "anki-prefs"],
+    "anki_tabs": [],
     # 2.0.10 – from 1.11.1 and בור סוד
     "show_forecast": True,
     "heatmap_ahead": True,
@@ -65,12 +60,12 @@ config.register({
     # 2.0.14
     "home_opens_dash": True,
     # 2.0.15
-    "side_mc_button": True,
+    "side_mc_button": False,
     "multi_select": True,
     "deck_colors": True,
     # 2.0.16
-    "deck_color_mode": "icon",
-    "side_switch": True,
+    "deck_color_mode": 'row',
+    "side_switch": False,
     # 2.0.18 – from בור סוד
     "question_from_selection": True,
     "place_reader": True,
@@ -80,18 +75,25 @@ config.register({
     "add_from_deck_no_place": True,
     "quick_add_on_top": True,
     "quick_add_full_height": True,
-    "side_toggle": "corner",  # (2.0.39) closing / opening the sidebar: corner / bar / edge  # (2.0.39) the quick add window: the whole height of the screen, only the width changes
+    "side_toggle": "corner",
+    # (2.0.47) the one bar – home/bar.py. The old topbar_buttons / command_strip / command_strip_actions are no longer
+    # settings (2.0.54): only the upgrade reads them (core/config.py _m6_one_bar) and they stay in the user's file.
+    "side_wrap_names": True,  # (2.0.53) the deck names in the sidebar: the whole width, up to two lines
+    "bar_items": ['dash', 'study-all', 'add', 'exams', 'quick-list', 'settings', 'settings:כפתורים ותפריטים'],
+    "bar_groups": {},
+    "bar_style": 'compact',
+    "bar_display": 'both',
+    "bar_size": "normal",
+    "bar_where": 'all',
+    "bar_anki_menus": True,
+    "bar_button_display": {},  # (2.0.50) one button its own way: {action id: both / below / icons / text}  # (2.0.49) Anki's menus in a button of the bar (experimental, off) – home/anki_menus.py  # (2.0.39) closing / opening the sidebar: corner / bar / edge  # (2.0.39) the quick add window: the whole height of the screen, only the width changes
 })
 
 HOME_LINK = "sl2home"
 _skip_once = {"on": False}
 
 
-def _addon_url(path: str) -> str:
-    from ..core.config import ADDON_MODULE
-
-    name = _mw().addonManager.addonFromModule(ADDON_MODULE)
-    return f"/_addons/{name}/{path}"
+from ..core.qt import addon_url as _addon_url  # noqa: E402  (one helper for every part – core/qt.py)
 
 
 def active() -> bool:
@@ -120,6 +122,9 @@ def _on_content(web_content: Any, context: Any) -> None:
     if isinstance(context, DeckBrowser) and active():
         web_content.css.append(_addon_url("home/web/home.css"))
         web_content.css.append(_addon_url("home/web/designs.css"))
+        from ..theme.palettes import style
+
+        web_content.head += style("home")  # (2.0.51) the looks written in theme/palettes.py
         for name in ("home", "add", "exam", "guide", "layouts"):  # the core first; the topics add to it
             web_content.js.append(_addon_url(f"home/web/{name}.js"))
 
@@ -234,11 +239,10 @@ def go_home_dash() -> None:
 
 def _on_profile() -> None:
     """Apply main-window preferences when the profile opens."""
-    from . import command_strip
-    command_strip.apply()
-    if cfg("command_strip") == "compact":
-        from . import toolbar
-        toolbar.apply()
+    from . import anki_menus, bar
+    anki_menus.sync()
+    if bar.toolbar_host() in ("ours", "both"):  # (2.0.47) the bar in Anki's toolbar: now with the day's number
+        bar.redraw_toolbar()
     if cfg("home_opens_dash"):
         from . import state
 
@@ -261,20 +265,12 @@ def _on_state(new: str, _old: str) -> None:
 
 
 def _settings_saved(changed: dict) -> None:
-    if {"command_strip", "command_strip_actions", "replace_home"} & changed.keys():
-        from . import command_strip, toolbar
-        command_strip.apply()
-        toolbar.apply()
     if "menu_layout" in changed:
         menu.build()
     if "anki_tabs" in changed:
         from . import anki_tabs
 
         anki_tabs.build()
-    if "hide_anki_toolbar" in changed or "replace_home" in changed:
-        from . import toolbar
-
-        toolbar.apply()
     if _mw().state == "deckBrowser":
         _mw().deckBrowser.refresh()
 
@@ -311,6 +307,8 @@ def _setup() -> None:
                        ("bar", "כפתור קטן בתחילת השורה העליונה"),
                        ("edge", "רק פס דק בקצה, שמופיע כשמעבירים עליו את העכבר")]),
         Field("lazy_deck_tree", "טעינת ענפי חפיסות בפתיחה כשיש יותר מ־2,000 שאלות (כיבוי מחזיר להתנהגות הקודמת)"),
+        Field("side_wrap_names", "שמות ארוכים של חפיסות בסרגל הצד – עד שתי שורות, ו-⋯ רק במעבר עכבר",
+              tip="כבוי – שורה אחת עם … בסוף השם, כמו קודם."),
         Field("side_switch", "בראש הסרגל: הבחירה \"חפיסות / ספרים\" (כבוי – רק חפיסות, ונשאר רק ⊟ לסגירת הכול)"),
         Field("deck_levels", "בעץ החפיסות: כל רמה בעיצוב קצת שונה (ראשית גדולה ומודגשת, תת-חפיסה רגילה, עמוקה יותר – שקטה)"),
     ], order=11, on_save=_settings_saved)
@@ -337,20 +335,8 @@ def _setup() -> None:
         Action("סידור השאלות שבחפיסות לפי המקום לפי ההגדרה הזו…", lazy("home.actions", "reorganize_place_decks_ui"),
                tip="מעביר רק שאלות שנמצאות בחפיסה שנוצרה לפי מקום; חפיסות אחרות לא משתנות. אפשר לבטל."),
     ], order=12, on_save=_settings_saved)
-    add_fields("כפתורים ותפריטים", [
-        Field("command_palette", "Ctrl+K בדף הבית: חלון חיפוש לקפיצה לכל חפיסה או פעולה"),
-        Field("command_strip_actions", "פעולות בתפריט הקבוע", "order",
-              choices=lazy("home.command_strip", "choices")(),
-              tip="מסמנים ומסדרים. כל הפעולות האחרות נמצאות בתפריט עוד."),
-        Field("hide_anki_toolbar", "להוציא את הסרגל העליון של אנקי (חפיסות, הוסף, דפדוף…) ללשונית \"אנקי\" בדף הבית"),
-        Field("anki_tabs", "התפריט \"אנקי\" בשורת התפריטים (ליד ⌂ דף הבית)", "order",
-              choices=lazy("home.anki_tabs", "choices")(),
-              tip="הכפתורים של הסרגל העליון והתחתון הישנים של אנקי, בתפריט אחד. מסמנים ומסדרים."),
-        Field("menu_layout", "תפריטי התוסף בשורת התפריטים", "choice",
-              choices=[("split", "מפוצלים: לימוד · מבחנים · הוספה · ספרים · נתונים"), ("single", "תפריט אחד")]),
-        Field("topbar_buttons", "השורה העליונה", "order", choices=lazy("home.pages.frame", "topbar_choices")(),
-              tip="מסמנים אילו כפתורים יופיעו, ומסדרים אותם (▲ ▼ או גרירה). \"עוד\" תמיד נשאר בסוף."),
-    ], order=13, on_save=_settings_saved)
+    # (2.0.47) the one bar: what is in it, its look, where, and Anki's toolbar – home/bar_editor.py
+    add_tab("כפתורים ותפריטים", lazy("home.bar_editor", "build"), order=13)
     menu.add("main", "⌂  דף הבית", go_home_dash)
     menu.add("main", "רשימת החפיסות הקלאסית של אנקי", set_classic_once)
     menu.add("add", "＋  שאלה חדשה (בדף הבית)", lambda: open_page({"a": "add"}))
@@ -370,14 +356,21 @@ def _setup() -> None:
     hooks.filter("overview_will_render_bottom", _on_overview_bottom, "home overview link")
     hooks.on("main_window_did_init", lazy("home.anki_tabs", "build"), "home menu bar tabs")
     hooks.on("main_window_did_init", lazy("questions.quickwin", "install"), "quick add: key and desktop shortcut")
-    hooks.on("profile_will_close", lazy("home.command_strip", "hide"), "command strip close")
+    hooks.on("profile_will_close", lazy("home.bar", "stop"), "bar: stop the counter")
+    hooks.on("profile_will_close", lazy("home.anki_menus", "restore"), "Anki's menus: the menu bar back")
+    hooks.on("state_did_change", lazy("home.anki_menus", "sync"), "Anki's menus: only while the bar shows")
+    config.on_change(lazy("home.anki_menus", "sync"))
+    hooks.filter("webview_did_receive_js_message", lazy("home.bar", "handle_toolbar_message"), "bar in Anki's toolbar")
+    hooks.on("reviewer_did_answer_card", lazy("home.bar", "refresh_count"), "bar: the day's number")
+    hooks.on("state_did_change", lazy("home.bar", "refresh_count"), "bar: the day's number")
+    config.on_change(lazy("home.bar", "on_config_change"))
     hooks.on("profile_will_close", lazy("questions.quickwin", "close"), "quick add: close")
     config.on_change(lazy("questions.quickwin", "apply_key"))
     hooks.on("state_did_change", _on_state, "home: close the embedded editor")
     for name in ("schedule_changed", "places_changed", "decks_changed"):
         events.listen(name, _refresh)
     events.listen("home_open", open_page)
-    events.listen("look_changed", lazy("home.command_strip", "apply"))  # (the strip's colours follow the look)
+    events.listen("look_changed", lazy("home.bar", "redraw_if_shown"))  # (the bar in Anki's toolbar follows the look)
     events.listen("question_from", lazy("home.actions", "question_from"))
     events.listen("ensure_place_decks", lazy("home.actions", "ensure_place_decks"))
     events.listen("move_to_place_decks", lazy("home.actions", "move_to_place_decks"))
